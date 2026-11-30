@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>EchoMate - Kalkulator Echokardiograficzny</title>
+    <!-- Ikona i tryb „aplikacji” po dodaniu do ekranu początkowego (iPhone: Safari → Udostępnij → Do ekranu początkowego) -->
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="EchoMate">
+    <meta name="theme-color" content="#0066cc">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0066cc;
+            --primary-light: #3385db;
+            --bg: #f5f7fa;
+            --card: #ffffff;
+            --text: #1a1a1a;
+            --text-secondary: #6b7280;
+            --border: #e5e7eb;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --shadow: rgba(0, 102, 204, 0.08);
+            --grad: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            --card-pad: 28px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        [hidden] { display: none !important; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #f5f7fa 100%);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        .container {
+            max-width: 520px;
+            margin: 0 auto;
+            animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding: 0 4px; }
+
+        .logo-icon {
+            width: 40px; height: 40px;
+            background: var(--grad);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-weight: 700; font-size: 1.2rem;
+            box-shadow: 0 4px 12px rgba(0, 102, 204, 0.2);
+        }
+
+        .logo-text {
+            font-size: 1.5rem; font-weight: 700;
+            background: var(--grad);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+
+        /* Ustawienia (⚙) – prawy górny róg */
+        .settings { position: relative; margin-left: auto; }
+        .settings-btn {
+            width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border);
+            background: var(--card); color: var(--primary); font-size: 1.25rem; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px var(--shadow);
+        }
+        .settings-btn.open { background: var(--primary); color: white; border-color: var(--primary); }
+        .settings-panel {
+            position: absolute; right: 0; top: 48px; z-index: 50; width: 260px;
+            background: white; border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15); animation: cardSlide 0.2s ease;
+        }
+        .settings-panel h4 { font-size: 0.8rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 10px; }
+        .setting-row { display: flex; align-items: center; gap: 12px; }
+        .setting-row + .setting-row { margin-top: 10px; }
+        .setting-row span { font-size: 0.8rem; color: var(--text-secondary); line-height: 1.35; }
+        .toggle-chip {
+            flex-shrink: 0; min-width: 52px; height: 40px; padding: 0 10px; border-radius: 10px;
+            border: 2px solid var(--border); background: var(--bg); color: var(--text);
+            font: 700 1rem 'Inter', sans-serif; cursor: pointer; transition: all 0.15s ease;
+        }
+        .settings-ver { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 0.75rem; color: var(--text-secondary); }
+        .toggle-chip.on { background: var(--grad); border-color: var(--primary); color: white; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.25); }
+
+
+        .progress-bar {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px var(--shadow);
+            border: 1px solid var(--border);
+        }
+        .progress-steps { display: flex; justify-content: space-between; margin-bottom: 12px; }
+        .step { flex: 1; text-align: center; }
+        .step-circle {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: var(--border); color: var(--text-secondary);
+            display: inline-flex; align-items: center; justify-content: center;
+            font-weight: 600; font-size: 0.85rem; transition: all 0.3s ease;
+        }
+        .step.active .step-circle { background: var(--primary); color: white; box-shadow: 0 2px 8px rgba(0, 102, 204, 0.3); }
+        .step.completed .step-circle { background: var(--success); color: white; }
+        .step { cursor: pointer; }
+        .step.incomplete .step-circle { background: var(--danger); color: white; }
+        .step-label { display: block; margin-top: 6px; font-size: 0.7rem; color: var(--text-secondary); font-weight: 500; }
+        .step.active .step-label { color: var(--primary); font-weight: 600; }
+        .progress-line { height: 2px; background: var(--border); border-radius: 1px; }
+        .progress-fill { height: 100%; background: var(--primary); transition: width 0.4s ease; border-radius: 1px; }
+
+        .card {
+            background: var(--card);
+            border-radius: 20px;
+            padding: var(--card-pad);
+            box-shadow: 0 4px 20px var(--shadow);
+            border: 1px solid var(--border);
+            display: none;
+        }
+        .card.active { display: block; animation: cardSlide 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        .card.active.back { animation-name: cardSlideBack; }
+        @keyframes cardSlide {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes cardSlideBack {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .card-title { font-size: 1.4rem; color: var(--primary); margin-bottom: 20px; font-weight: 700; }
+
+        .input-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; color: var(--text); font-weight: 600; font-size: 0.9rem; }
+        .input-wrapper { position: relative; }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+            background-color: var(--bg);
+            font-weight: 500;
+        }
+        select {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            padding-right: 40px;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            background-color: white;
+            box-shadow: 0 0 0 4px rgba(0, 102, 204, 0.1);
+        }
+
+        .unit {
+            position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+            color: var(--text-secondary); font-size: 0.9rem; font-weight: 600; pointer-events: none;
+        }
+
+        /* Accordion */
+        .accordion-section { margin-bottom: 16px; border: 2px solid var(--border); border-radius: 12px; overflow: hidden; transition: all 0.3s ease; }
+        .accordion-section.active { border-color: var(--primary); box-shadow: 0 2px 12px rgba(0, 102, 204, 0.15); }
+        .accordion-header {
+            padding: 16px 20px; background: var(--bg); cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center;
+            transition: all 0.3s ease; user-select: none;
+        }
+        .accordion-header:hover { background: #e8edf2; }
+        .accordion-section.active .accordion-header { background: var(--grad); color: white; }
+        .accordion-title { font-size: 1rem; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+        .accordion-title small { font-size: 0.75rem; opacity: 0.7; }
+        .accordion-icon { font-size: 1.2rem; transition: transform 0.3s ease; }
+        .accordion-section.active .accordion-icon { transform: rotate(180deg); }
+        .accordion-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; background: white; }
+        .accordion-section.active .accordion-content { max-height: 1000px; }
+        .accordion-body { padding: 20px; }
+
+        /* Kafelki struktur (TILES) */
+        .tile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        .tile {
+            position: relative; min-height: 118px; padding: 14px;
+            border: 2px solid var(--border); border-radius: 14px; background: var(--bg);
+            cursor: pointer; text-align: left; font-family: 'Inter', sans-serif;
+            display: flex; flex-direction: column; gap: 6px; transition: all 0.2s ease;
+        }
+        .tile:hover { border-color: var(--primary-light); background: white; }
+        .tile.open { border-color: var(--primary); background: white; box-shadow: 0 4px 12px rgba(0, 102, 204, 0.15); }
+        .tile-title { font-size: 0.95rem; font-weight: 700; color: var(--text); padding-right: 28px; line-height: 1.25; }
+        .tile-sum { font-size: 0.75rem; color: var(--text-secondary); line-height: 1.4; }
+        .tile-dot {
+            position: absolute; top: 12px; right: 12px; width: 22px; height: 22px; border-radius: 50%;
+            background: var(--border); color: white; font: 700 0.75rem 'Inter', sans-serif;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .tile.ok .tile-dot { background: var(--success); }
+        .tile.bad .tile-dot { background: var(--danger); }
+        .tile.bad:not(.open) { border-color: #fca5a5; }
+        .tile-panel { border: 2px solid var(--primary); border-radius: 14px; padding: 20px 20px 4px; margin-bottom: 16px; animation: cardSlide 0.25s ease; }
+
+        /* Wybór typu tak/nie */
+        .choice-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .choice-btn {
+            padding: 16px 20px;
+            border: 2px solid var(--border);
+            background: var(--bg);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem; font-weight: 600; color: var(--text);
+            font-family: 'Inter', sans-serif;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .choice-btn:hover { border-color: var(--primary-light); background: white; transform: translateY(-2px); }
+        .choice-btn.selected { background: var(--grad); border-color: var(--primary); color: white; box-shadow: 0 4px 12px rgba(0, 102, 204, 0.25); }
+        .choice-buttons.three { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .choice-buttons.three .choice-btn { padding: 10px 6px; font-size: 0.85rem; flex-direction: column; gap: 2px; text-align: center; line-height: 1.2; }
+        .choice-btn small { font-size: 0.7rem; font-weight: 500; opacity: 0.75; }
+
+        /* Przyciski */
+        .nav-buttons { display: flex; gap: 12px; margin-top: 28px; }
+        /* Wstecz / Dalej przyklejone do dołu ekranu – zawsze w zasięgu kciuka */
+        .card > .nav-buttons {
+            position: sticky; bottom: 0; z-index: 5;
+            margin: 28px calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad));
+            padding: 14px var(--card-pad) calc(14px + env(safe-area-inset-bottom));
+            background: rgba(255, 255, 255, 0.94);
+            -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+            border-top: 1px solid var(--border);
+            border-radius: 0 0 20px 20px;
+        }
+        .btn {
+            flex: 1;
+            padding: 16px 24px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem; font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+        .btn-secondary { background: var(--border); color: var(--text); }
+        .btn-secondary:hover { background: #d1d5db; }
+        .btn-primary { background: var(--grad); color: white; box-shadow: 0 4px 12px rgba(0, 102, 204, 0.25); }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0, 102, 204, 0.35); }
+        .btn-success { background: linear-gradient(135deg, var(--success) 0%, #059669 100%); color: white; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25); }
+        .btn-success:hover { transform: translateY(-2px); }
+        .btn-block { display: block; width: 100%; margin-top: 12px; }
+
+        /* Pola opcjonalne (+ Dodaj / ✕ Usuń) – przyciski tworzone w JS */
+        .btn-add, .btn-remove { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 16px; }
+        .btn-add { background: var(--bg); color: var(--primary); border: 2px dashed var(--border); }
+        .btn-remove { background: var(--danger); color: white; }
+        .btn-add span, .btn-remove span { font-size: 1.2rem; }
+
+        /* Mapa WMA */
+        .wma-box { background: var(--bg); border-radius: 12px; padding: 20px; margin: 24px 0; }
+        .wma-box h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; color: var(--primary); }
+        .wma-box p { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 16px; }
+        .wma-legend { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; font-size: 0.85rem; }
+        .wma-legend span { display: flex; align-items: center; gap: 6px; }
+        .wma-legend i { width: 20px; height: 20px; border-radius: 4px; display: inline-block; }
+        .projection-tabs { display: flex; gap: 8px; margin-bottom: 16px; justify-content: center; }
+        .projection-tab {
+            flex: 1; max-width: 100px; padding: 10px 16px;
+            border: 2px solid var(--border); background: white; color: var(--text);
+            border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.3s; font-family: inherit;
+        }
+        .projection-tab.active { border-color: var(--primary); background: var(--primary); color: white; }
+        .projection svg { max-width: 300px; margin: 0 auto; display: block; }
+        .wma-segment { cursor: pointer; transition: all 0.2s ease; stroke: #000; stroke-width: 1; stroke-miterlimit: 10; }
+        .wma-segment:hover { opacity: 0.8; stroke-width: 2; }
+        .wma-outline { fill: none; stroke: #000; stroke-width: 1.5; stroke-miterlimit: 10; }
+
+        /* Opis */
+        .opis-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .opis-header .card-title { margin: 0; }
+        .opis-section { background: var(--bg); border-radius: 12px; padding: 20px; margin-bottom: 16px; position: relative; }
+        .opis-section h3 { font-size: 1rem; font-weight: 600; color: var(--primary); margin: 0 0 12px 0; }
+        .opis-text { font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; line-height: 1.6; white-space: pre-wrap; padding-right: 50px; }
+        .opis-hint { font-size: 0.75rem; color: var(--text-secondary); margin: -6px 0 10px; }
+        .copy-btn {
+            position: absolute; top: 16px; right: 16px;
+            width: 40px; height: 40px; border: none; border-radius: 8px;
+            background: var(--primary); color: white; font-size: 1.2rem; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .copy-btn.all { position: static; background: var(--success); }
+
+        /* „Dlaczego?” */
+        .wn { cursor: pointer; border-bottom: 1px dotted var(--text-secondary); border-radius: 3px; transition: background 0.2s; }
+        .wn:hover, .wn.active { background: rgba(0, 102, 204, 0.1); }
+        .wn.active { border-bottom: 1px solid var(--primary); }
+        .why-box { margin-top: 14px; background: white; border: 2px solid var(--primary); border-radius: 12px; padding: 14px; font-size: 0.85rem; }
+        .why-title { font-weight: 600; color: var(--primary); margin-bottom: 10px; line-height: 1.4; }
+        .why-table { width: 100%; border-collapse: collapse; }
+        .why-table th { text-align: left; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); padding: 4px 6px; border-bottom: 1px solid var(--border); }
+        .why-table td { padding: 7px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+        .why-table td.ok { color: var(--success); font-weight: 600; }
+        .why-table td.bad { color: var(--danger); font-weight: 600; }
+        .why-table td.na { color: var(--text-secondary); font-style: italic; }
+        .why-note { margin-top: 10px; color: var(--text-secondary); font-size: 0.8rem; line-height: 1.5; }
+
+        /* Braki w formularzu */
+        input.missing, select.missing { border-color: var(--danger); background-color: #fef2f2; }
+        .choice-buttons.missing .choice-btn { border-color: var(--danger); }
+        .opis-warn { background: #fef2f2; border-left: 4px solid var(--danger); border-radius: 8px; padding: 12px 14px; font-size: 0.85rem; line-height: 1.5; margin-bottom: 16px; }
+        .opis-warn button { border: none; background: none; color: var(--primary); font: 600 0.85rem 'Inter', sans-serif; text-decoration: underline; cursor: pointer; padding: 0; }
+
+        /* Aorta: przycisk „+ SoV” i „?” */
+        .label-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .label-row label { margin: 0; }
+        .pill-btn { height: 1.6em; padding: 0 10px; flex-shrink: 0; border: 1.5px dashed var(--primary); background: white; color: var(--primary); border-radius: 999px; font: 600 0.78rem 'Inter', sans-serif; cursor: pointer; line-height: 1; }
+        .pill-btn.on { border-style: solid; background: var(--primary); color: white; }
+        .input-row { display: flex; align-items: center; gap: 8px; }
+        .input-row .input-wrapper { flex: 1; }
+        .help-btn { width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--border); background: white; color: var(--primary); font: 700 0.85rem 'Inter', sans-serif; cursor: pointer; }
+        .help-btn:hover { border-color: var(--primary); }
+        .modal-box.info { text-align: left; }
+        .modal-box.info h3 { color: var(--primary); font-size: 1.1rem; margin-bottom: 10px; }
+        .modal-box.info p { font-size: 0.9rem; font-weight: 400; margin-bottom: 8px; }
+        .modal-box.info .center { text-align: center; }
+        .help-fig { border: 2px dashed var(--border); border-radius: 10px; padding: 18px; text-align: center; color: var(--text-secondary); font-size: 0.8rem; margin-top: 6px; }
+        /* Siatka z-score */
+        .z-chart { margin-top: 12px; }
+        .z-chart h4 { font-size: 0.78rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 4px; }
+        .z-chart svg { width: 100%; height: auto; display: block; }
+        .z-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.7rem; color: var(--text-secondary); margin-top: 2px; }
+        .z-legend span { display: inline-flex; align-items: center; gap: 4px; }
+        .z-legend i { width: 14px; height: 10px; display: inline-block; border-radius: 2px; }
+        .z-legend i.dash { height: 0; border-top: 2px dashed; border-radius: 0; }
+        .z-legend i.dot { height: 0; border-top: 2px dotted; border-radius: 0; }
+
+        /* Okno potwierdzenia */
+        .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .modal-box { background: white; border-radius: 16px; padding: 24px; max-width: 380px; width: 100%; text-align: center; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25); animation: cardSlide 0.25s ease; }
+        .modal-box p { font-size: 1rem; line-height: 1.5; font-weight: 500; }
+        .modal-icon { font-size: 2rem; margin-bottom: 8px; }
+        .modal-box .nav-buttons { margin-top: 20px; }
+
+        /* Dymek z komunikatem (zamiast alert(), który podglądy plików w aplikacjach na iOS po cichu blokują) */
+        .toast {
+            position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 2000;
+            max-width: calc(100% - 40px); padding: 12px 18px; border-radius: 12px; background: rgba(26, 26, 26, 0.92); color: white;
+            font: 500 0.9rem 'Inter', sans-serif; text-align: center; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); animation: cardSlide 0.2s ease;
+        }
+        .copy-area { width: 100%; height: 220px; margin-top: 8px; padding: 10px; border: 2px solid var(--border); border-radius: 10px; font: 16px/1.4 'JetBrains Mono', monospace; resize: vertical; }
+        .noscript { background: #fef2f2; border-left: 4px solid var(--danger); border-radius: 8px; padding: 14px; margin-bottom: 16px; font-size: 0.95rem; line-height: 1.5; }
+
+        @media (max-width: 480px) {
+            :root { --card-pad: 20px; }
+            body { padding: 12px; }
+            .logo-text { font-size: 1.3rem; }
+            .step-label { font-size: 0.65rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <noscript><div class="noscript">⚠️ Ten podgląd nie uruchamia skryptów, więc EchoMate nie działa (przyciski nie reagują). Na iPhonie otwórz plik w przeglądarce (np. przez link), a nie w podglądzie z aplikacji Pliki lub poczty.</div></noscript>
+        <header>
+            <div class="logo-icon">E</div>
+            <div class="logo-text">EchoMate</div>
+            <div class="settings">
+                <button type="button" class="settings-btn" id="settings-btn" onclick="toggleSettings()" title="Ustawienia" aria-label="Ustawienia">⚙</button>
+                <div class="settings-panel" id="settings-panel" hidden>
+                    <h4>Ustawienia opisu</h4>
+                    <div id="settings-list"></div>
+                    <div class="settings-ver" id="app-ver"></div>
+                </div>
+            </div>
+        </header>
+
+
+        <div class="progress-bar">
+            <div class="progress-steps" id="progress-steps"></div>
+            <div class="progress-line"><div class="progress-fill" id="progress-fill"></div></div>
+        </div>
+
+        <!-- Krok 1: Dane -->
+        <div class="card active" id="card-1">
+            <h2 class="card-title">Dane antropometryczne</h2>
+
+            <div class="input-group">
+                <label>Płeć</label>
+                <div class="choice-buttons">
+                    <button type="button" class="choice-btn" onclick="choose(this, 'gender', 'M')"><span>♂</span> Mężczyzna</button>
+                    <button type="button" class="choice-btn" onclick="choose(this, 'gender', 'K')"><span>♀</span> Kobieta</button>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="age">Wiek</label>
+                <div class="input-wrapper"><input type="number" id="age" placeholder="np. 45"><span class="unit">lat</span></div>
+            </div>
+            <div class="input-group">
+                <label for="height">Wzrost</label>
+                <div class="input-wrapper"><input type="number" id="height" placeholder="np. 175"><span class="unit">cm</span></div>
+            </div>
+            <div class="input-group">
+                <label for="weight">Waga</label>
+                <div class="input-wrapper"><input type="number" id="weight" placeholder="np. 80"><span class="unit">kg</span></div>
+            </div>
+            <div class="input-group">
+                <label for="rhythm">Rytm</label>
+                <select id="rhythm" onchange="updateRhythm()">
+                    <option value="sinus" selected>Zatokowy</option>
+                    <option value="af">AF</option>
+                    <option value="vpace">Stymulacja komorowa</option>
+                    <option value="lbbb">LBBB</option>
+                    <option value="af-lbbb">AF+LBBB</option>
+                </select>
+            </div>
+
+            <div class="nav-buttons">
+                <button class="btn btn-primary" onclick="nextStep()">Dalej →</button>
+            </div>
+        </div>
+
+        <!-- Krok 2: PLAX -->
+        <div class="card" id="card-2">
+            <h2 class="card-title">PLAX (Parasternal Long Axis)</h2>
+
+            <div class="input-group">
+                <label for="rv">RV (prawa komora)</label>
+                <div class="input-wrapper"><input type="number" id="rv" placeholder="np. 26"><span class="unit">mm</span></div>
+            </div>
+            <div class="input-group">
+                <label for="ivs">IVS (przegroda międzykomorowa)</label>
+                <div class="input-wrapper"><input type="number" id="ivs" placeholder="np. 10"><span class="unit">mm</span></div>
+            </div>
+            <div class="input-group">
+                <label for="lvedd">LVEDD (wymiar końcoworozkurczowy LV)</label>
+                <div class="input-wrapper"><input type="number" id="lvedd" placeholder="np. 50"><span class="unit">mm</span></div>
+            </div>
+            <div class="input-group">
+                <label for="pwd">PWd (tylna ściana LV)</label>
+                <div class="input-wrapper"><input type="number" id="pwd" placeholder="np. 10"><span class="unit">mm</span></div>
+            </div>
+            <div class="input-group">
+                <div class="label-row">
+                    <label for="ao">Aorta wstępująca</label>
+                    <button type="button" class="pill-btn" id="sov-add" onclick="setSoV(true); $('sov').focus()">+ SoV</button>
+                </div>
+                <div class="input-row">
+                    <div class="input-wrapper"><input type="number" id="ao" placeholder="np. 34"><span class="unit">mm</span></div>
+                    <button type="button" class="help-btn" onclick="showAortaHelp()" title="Jak mierzyć aortę?">?</button>
+                </div>
+            </div>
+            <div class="input-group" id="sov-group" hidden>
+                <div class="label-row">
+                    <label for="sov">Korzeń aorty (zatoki Valsalvy, SoV)</label>
+                    <button type="button" class="pill-btn on" onclick="setSoV(false)" title="Usuń pomiar korzenia aorty">✕ SoV</button>
+                </div>
+                <div class="input-row">
+                    <div class="input-wrapper"><input type="number" id="sov" placeholder="np. 35"><span class="unit">mm</span></div>
+                    <button type="button" class="help-btn" onclick="showAortaHelp()" title="Jak mierzyć aortę?">?</button>
+                </div>
+            </div>
+            <div class="input-group">
+                <label for="la">LA (lewy przedsionek, AP)</label>
+                <div class="input-wrapper"><input type="number" id="la" placeholder="np. 38"><span class="unit">mm</span></div>
+            </div>
+
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" onclick="prevStep()">← Wstecz</button>
+                <button class="btn btn-primary" onclick="nextStep()">Dalej →</button>
+            </div>
+        </div>
+
+        <!-- Krok 3: PSAX – kafelki struktur (treść w <template id="tile-…">) -->
+        <div class="card" id="card-3">
+            <h2 class="card-title">PSAX (Parasternal Short Axis)</h2>
+
+            <div class="tile-grid" data-tiles="av pa"></div>
+
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" onclick="prevStep()">← Wstecz</button>
+                <button class="btn btn-primary" onclick="nextStep()">Dalej →</button>
+            </div>
+        </div>
+
+        <!-- Krok 4: A4Ch -->
+        <div class="card" id="card-4">
+            <h2 class="card-title">A4Ch (Apical 4 Chamber)</h2>
+
+            <div class="accordion-section active" id="section-tv">
+                <div class="accordion-header" onclick="toggleAccordion('tv')">
+                    <div class="accordion-title"><span>🫀</span><span>Zastawka trójdzielna</span></div>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-content"><div class="accordion-body">
+                    <div class="input-group">
+                        <label for="tv-morphology">Ocena morfologiczna TV</label>
+                        <select id="tv-morphology" class="morph-select"></select>
+                    </div>
+                    <div class="input-group">
+                        <label for="tr">Niedomykalność TV</label>
+                        <select id="tr" class="grade-select" onchange="updateTRV()"></select>
+                    </div>
+                    <div class="input-group" id="trv-group" hidden>
+                        <label for="trv">TRV (opcjonalne)</label>
+                        <div class="input-wrapper"><input type="number" step="0.1" id="trv" placeholder="np. 2.5"><span class="unit">m/s</span></div>
+                    </div>
+                    <div class="input-group">
+                        <label for="tapse">TAPSE</label>
+                        <div class="input-wrapper"><input type="number" id="tapse" placeholder="np. 20"><span class="unit">mm</span></div>
+                    </div>
+                </div></div>
+            </div>
+
+            <div class="accordion-section" id="section-ra-rv">
+                <div class="accordion-header" onclick="toggleAccordion('ra-rv')">
+                    <div class="accordion-title"><span>🫁</span><span>Prawy przedsionek i prawa komora</span><small>(opcjonalne)</small></div>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-content"><div class="accordion-body">
+                    <div class="optional" data-label="RAA">
+                        <div class="input-group">
+                            <label for="raa">RAA (Right Atrial Area)</label>
+                            <div class="input-wrapper"><input type="number" step="0.1" id="raa" placeholder="np. 18"><span class="unit">cm²</span></div>
+                        </div>
+                    </div>
+                    <div class="optional" data-label="RVIT">
+                        <div class="input-group">
+                            <label for="rvit">RVIT (Right Ventricular Inflow Tract)</label>
+                            <div class="input-wrapper"><input type="number" id="rvit" placeholder="np. 30"><span class="unit">mm</span></div>
+                        </div>
+                    </div>
+                </div></div>
+            </div>
+
+            <div class="accordion-section" id="section-av">
+                <div class="accordion-header" onclick="toggleAccordion('av')">
+                    <div class="accordion-title"><span>🔴</span><span>Zastawka aortalna</span></div>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-content"><div class="accordion-body">
+                    <div class="input-group">
+                        <label for="ar">Niedomykalność AV</label>
+                        <select id="ar" class="grade-select"></select>
+                    </div>
+                    <div class="input-group">
+                        <label for="av-vmax">Vmax</label>
+                        <div class="input-wrapper"><input type="number" step="0.1" id="av-vmax" placeholder="np. 1.5" oninput="updateAVGradients()"><span class="unit">m/s</span></div>
+                    </div>
+                    <div id="av-gradients-group" hidden>
+                        <div class="input-group">
+                            <label for="av-grad-max">Gradient maksymalny</label>
+                            <div class="input-wrapper"><input type="number" id="av-grad-max" placeholder="np. 16"><span class="unit">mmHg</span></div>
+                        </div>
+                        <div class="input-group">
+                            <label for="av-grad-mean">Gradient średni</label>
+                            <div class="input-wrapper"><input type="number" id="av-grad-mean" placeholder="np. 10"><span class="unit">mmHg</span></div>
+                        </div>
+                    </div>
+                </div></div>
+            </div>
+
+            <div class="accordion-section" id="section-mv">
+                <div class="accordion-header" onclick="toggleAccordion('mv')">
+                    <div class="accordion-title"><span>💙</span><span>Zastawka mitralna</span></div>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-content"><div class="accordion-body">
+                    <div class="input-group">
+                        <label for="mv-morphology">Ocena morfologiczna MV</label>
+                        <select id="mv-morphology" class="morph-select"></select>
+                    </div>
+                    <div class="input-group">
+                        <label for="mr">Niedomykalność MV</label>
+                        <select id="mr" class="grade-select"></select>
+                    </div>
+                </div></div>
+            </div>
+
+            <div class="accordion-section" id="section-diastolic">
+                <div class="accordion-header" onclick="toggleAccordion('diastolic')">
+                    <div class="accordion-title"><span>📊</span><span>Funkcja rozkurczowa</span></div>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-content"><div class="accordion-body">
+                    <div class="input-group">
+                        <label for="e-wave">Fala E</label>
+                        <div class="input-wrapper"><input type="number" step="0.1" id="e-wave" placeholder="np. 80"><span class="unit">cm/s</span></div>
+                    </div>
+                    <div class="input-group" id="a-wave-group">
+                        <label for="a-wave">Fala A (opcjonalna)</label>
+                        <div class="input-wrapper"><input type="number" step="0.1" id="a-wave" placeholder="np. 70"><span class="unit">cm/s</span></div>
+                    </div>
+                    <div class="input-group">
+                        <label for="e-prime-med">e' medialny</label>
+                        <div class="input-wrapper"><input type="number" step="0.1" id="e-prime-med" placeholder="np. 8"><span class="unit">cm/s</span></div>
+                    </div>
+                    <div class="input-group">
+                        <label for="e-prime-lat">e' lateralny</label>
+                        <div class="input-wrapper"><input type="number" step="0.1" id="e-prime-lat" placeholder="np. 10"><span class="unit">cm/s</span></div>
+                    </div>
+                </div></div>
+            </div>
+
+            <div class="accordion-section" id="section-la-lv">
+                <div class="accordion-header" onclick="toggleAccordion('la-lv')">
+                    <div class="accordion-title"><span>❤️</span><span>Lewy przedsionek i lewa komora</span></div>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-content"><div class="accordion-body">
+                    <div class="optional" data-label="LAA">
+                        <div class="input-group">
+                            <label for="laa">LAA (Left Atrial Area)</label>
+                            <div class="input-wrapper"><input type="number" step="0.1" id="laa" placeholder="np. 20"><span class="unit">cm²</span></div>
+                        </div>
+                    </div>
+                    <div class="optional" data-label="LAV">
+                        <div class="input-group">
+                            <label for="lav">LAV (Left Atrial Volume)</label>
+                            <div class="input-wrapper"><input type="number" id="lav" placeholder="np. 60"><span class="unit">ml</span></div>
+                        </div>
+                    </div>
+                </div></div>
+            </div>
+
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" onclick="prevStep()">← Wstecz</button>
+                <button class="btn btn-primary" onclick="nextStep()">Dalej →</button>
+            </div>
+        </div>
+
+        <!-- Krok 5: Lewa komora -->
+        <div class="card" id="card-5">
+            <h2 class="card-title">Lewa komora</h2>
+
+            <div class="input-group">
+                <label>Zaburzenia kurczliwości</label>
+                <div class="choice-buttons">
+                    <button type="button" class="choice-btn" onclick="choose(this, 'wma', false)">Nieobecne</button>
+                    <button type="button" class="choice-btn" onclick="choose(this, 'wma', true)">Obecne</button>
+                </div>
+            </div>
+
+            <div class="wma-box" id="wma-map-section" hidden>
+                <h3>Mapa zaburzeń kurczliwości</h3>
+                <p>Kliknij w segment aby zmienić jego stan:</p>
+                <div class="wma-legend">
+                    <span><i style="background:#10b981"></i>Normokineza</span>
+                    <span><i style="background:#f59e0b"></i>Hipokineza</span>
+                    <span><i style="background:#ef4444"></i>Akineza</span>
+                </div>
+
+                <div class="projection-tabs">
+                    <button type="button" class="projection-tab active" data-proj="a4ch" onclick="switchProjection('a4ch')">A4Ch</button>
+                    <button type="button" class="projection-tab" data-proj="a2ch" onclick="switchProjection('a2ch')">A2Ch</button>
+                    <button type="button" class="projection-tab" data-proj="a3ch" onclick="switchProjection('a3ch')">A3Ch</button>
+                </div>
+
+                <div class="projection" id="projection-a4ch">
+                    <svg viewBox="0 0 180.73 164.59">
+                        <path id="BInfIVS" class="wma-segment" fill="#10b981" d="M59.13,163.59c-1.9-6.04-3.7-13.08-5-21-1.53-9.35-2.02-17.81-2-25h27v46h-20Z"/>
+                        <path id="MInfIVS" class="wma-segment" fill="#10b981" d="M51.63,117.09h28c.29-7.63,1.13-16.4,3-26,2.54-13.06,6.3-24.15,10-33h-33c-3.04,7.29-6.42,17.48-8,30-1.46,11.56-.94,21.52,0,29Z"/>
+                        <path id="AIVS" class="wma-segment" fill="#10b981" d="M92.63,58.09h-33c1.16-4.73,3.22-11.47,7-19,4.25-8.47,12.35-24.6,30-33,4.06-1.93,10.42-4.31,19-5v31c-2.73.72-9.31,2.85-15,9-6.23,6.75-7.63,14.26-8,17Z"/>
+                        <path id="BAntLat" class="wma-segment" fill="#10b981" d="M151.63,164.09v-46h28c.23,5.69.07,12.46-1,20-1.49,10.55-4.3,19.33-7,26h-20Z"/>
+                        <path id="MAntLat" class="wma-segment" fill="#10b981" d="M151.63,118.09c-.35-9.49-1.44-20.67-4-33-2.21-10.65-5.07-20.03-8-28h32c2.68,7.25,5.36,16.34,7,27,2.06,13.38,1.84,25.05,1,34h-28Z"/>
+                        <path id="ALat" class="wma-segment" fill="#10b981" d="M139.63,57.09c-.77-3.08-2.73-9.2-8-15-6.01-6.62-12.94-9.1-16-10V1.09c4.26.12,10.83.84,18,4,9.06,3.99,14.26,9.76,19,15,2.05,2.27,10.42,11.8,16,27,1.48,4.03,2.41,7.51,3,10h-32Z"/>
+                        <path id="RV" class="wma-outline" d="M115.63,1.09c-5.88-.71-14.74-1.16-25,1C54.74,9.64,35.18,41.99,23.63,61.09,17.32,71.51-1.2,103.05.63,145.09c.32,7.45,1.21,13.63,2,18"/>
+                    </svg>
+                </div>
+
+                <div class="projection" id="projection-a2ch" hidden>
+                    <svg viewBox="0 0 130.52 164.04">
+                        <path id="BInf" class="wma-segment" fill="#10b981" d="M8.91,163.04c-1.9-6.04-3.7-13.08-5-21-1.53-9.35-2.02-17.81-2-25h27v46H8.91Z"/>
+                        <path id="MInf" class="wma-segment" fill="#10b981" d="M1.41,116.54h28c.29-7.63,1.13-16.4,3-26,2.54-13.06,6.3-24.15,10-33H9.41c-3.04,7.29-6.42,17.48-8,30-1.46,11.56-.94,21.52,0,29Z"/>
+                        <path id="AInf" class="wma-segment" fill="#10b981" d="M42.41,57.54H9.41c1.16-4.73,3.22-11.47,7-19,4.25-8.47,12.35-24.6,30-33,4.06-1.93,10.42-4.31,19-5v31c-2.73.72-9.31,2.85-15,9-6.23,6.75-7.63,14.26-8,17Z"/>
+                        <path id="BAnt" class="wma-segment" fill="#10b981" d="M101.41,163.54v-46h28c.23,5.69.07,12.46-1,20-1.49,10.55-4.3,19.33-7,26h-20Z"/>
+                        <path id="MAnt" class="wma-segment" fill="#10b981" d="M101.41,117.54c-.35-9.49-1.44-20.67-4-33-2.21-10.65-5.07-20.03-8-28h32c2.68,7.25,5.36,16.34,7,27,2.06,13.38,1.84,25.05,1,34h-28Z"/>
+                        <path id="AAnt" class="wma-segment" fill="#10b981" d="M89.41,56.54c-.77-3.08-2.73-9.2-8-15-6.01-6.62-12.94-9.1-16-10V.54c4.26.12,10.83.84,18,4,9.06,3.99,14.26,9.76,19,15,2.05,2.27,10.42,11.8,16,27,1.48,4.03,2.41,7.51,3,10h-32Z"/>
+                    </svg>
+                </div>
+
+                <div class="projection" id="projection-a3ch" hidden>
+                    <svg viewBox="0 0 105.31 145.1">
+                        <path id="BInfLat" class="wma-segment" fill="#10b981" d="M16.19,144.52c-2.07-5.61-4.09-11.61-6-18-1.98-6.62-3.62-12.98-5-19h16c1.19,4.86,2.52,9.87,4,15,1.91,6.64,3.93,12.98,6,19l-15,3Z"/>
+                        <path id="MInfLat" class="wma-segment" fill="#10b981" d="M5.69,108.02c-.26.04-1.92-7.99-3-15-.35-2.29-1.53-10.28-2-21-.21-4.94-.3-11.02,0-18,5.33-.67,10.67-1.33,16-2-.4,10.14-.23,21.57,1,34,.74,7.49,1.78,14.5,3,21H5.69c.04.45.07.99,0,1Z"/>
+                        <path id="AInfLat" class="wma-segment" fill="#10b981" d="M.69,54.02c.13-9.36,1.64-16.87,3-22,2.64-9.93,5.78-21.73,16-28,2.73-1.68,5.28-2.54,7-3,1.33,7.33,2.67,14.67,4,22-1.29.79-3.13,2.07-5,4-4.24,4.37-5.8,9.15-7,13-.86,2.76-1.85,6.86-2,12-5.33.67-10.67,1.33-16,2Z"/>
+                        <path id="AAntA3" class="wma-segment" fill="#10b981" d="M30.69,23.02c7.23-.45,11.83,1.72,14,3,2.85,1.68,4.94,3.84,8,7,2.63,2.72,4.62,5.18,6,7,3.67-3.33,7.33-6.67,11-10-2.13-4.07-5.3-9.05-10-14-5.61-5.9-10.9-9.14-14-11-4.95-2.98-7.51-3.68-9-4-4.18-.9-7.76-.46-10,0,1.33,7.33,2.67,14.67,4,22Z"/>
+                        <path id="MAntIVS" class="wma-segment" fill="#10b981" d="M58.69,40.02c3,4.48,6.05,9.48,9,15,4.78,8.94,8.34,17.42,11,25,4-3.33,8-6.67,12-10-2.89-7.66-5.69-14.05-8-19-3.7-7.93-6.07-12-9-16-1.57-2.14-2.99-3.84-4-5-3.67,3.33-7.33,6.67-11,10Z"/>
+                        <path id="BAntIVS" class="wma-segment" fill="#10b981" d="M78.69,80.02c1.44,3.78,2.84,8.13,4,13,.94,3.94,1.57,7.63,2,11,6.67,6.67,13.33,13.33,20,20-.52-6.12-1.31-11.23-2-15-2.17-11.89-5.19-20.76-7-26-1.87-5.4-3.66-9.84-5-13-4,3.33-8,6.67-12,10Z"/>
+                        <path id="AV" class="wma-outline" d="M93.69,113.02c-1.22.55-3.32,1.71-5,4-3.42,4.67-2.21,10.11-2,11-1.14-.4-2.86-.89-5-1-1.76-.09-5.44-.29-9,2-2.99,1.92-4.41,4.63-5,6,2.67,3,5.33,6,8,9h0"/>
+                        <path id="AntL" class="wma-outline" d="M67.69,135.02c-1.59-1.08-3.29-2.4-5-4-.72-.67-1.39-1.34-2-2-1.58-.2-3.75-.71-6-2-5.86-3.38-7.61-9.47-8-11"/>
+                        <path id="PostL" class="wma-outline" d="M36.69,117.02c.96,1.98,2.77,6.44,2,12-.21,1.55-.7,4.74-3,8-1.38,1.95-2.92,3.23-4,4"/>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="lvef">LVEF (Left Ventricular Ejection Fraction)</label>
+                <div class="input-wrapper"><input type="number" id="lvef" placeholder="np. 60"><span class="unit">%</span></div>
+            </div>
+
+            <div class="optional" data-label="EDV">
+                <div class="input-group">
+                    <label for="edv">EDV (End-Diastolic Volume)</label>
+                    <div class="input-wrapper"><input type="number" id="edv" placeholder="np. 120"><span class="unit">ml</span></div>
+                </div>
+            </div>
+
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" onclick="prevStep()">← Wstecz</button>
+                <button class="btn btn-primary" onclick="nextStep()">Dalej →</button>
+            </div>
+        </div>
+
+        <!-- Krok 6: SC -->
+        <div class="card" id="card-6">
+            <h2 class="card-title">SC (Subcostal)</h2>
+
+            <div class="input-group">
+                <label for="ivc">Średnica IVC</label>
+                <div class="input-wrapper"><input type="number" id="ivc" placeholder="np. 18"><span class="unit">mm</span></div>
+            </div>
+            <div class="input-group">
+                <label>Zapadalność o 50% na wdechu</label>
+                <div class="choice-buttons">
+                    <button type="button" class="choice-btn" onclick="choose(this, 'ivcCollapse', false)">Nie</button>
+                    <button type="button" class="choice-btn" onclick="choose(this, 'ivcCollapse', true)">Tak</button>
+                </div>
+            </div>
+            <div class="input-group">
+                <label>Obecny przeciek przez IAS</label>
+                <div class="choice-buttons">
+                    <button type="button" class="choice-btn" onclick="choose(this, 'iasLeak', false)">Nie</button>
+                    <button type="button" class="choice-btn" onclick="choose(this, 'iasLeak', true)">Tak</button>
+                </div>
+            </div>
+
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" onclick="prevStep()">← Wstecz</button>
+                <button class="btn btn-primary" onclick="nextStep()">Dalej →</button>
+            </div>
+        </div>
+
+        <!-- Krok 7: SSN -->
+        <div class="card" id="card-7">
+            <h2 class="card-title">SSN (Suprasternal)</h2>
+
+            <div class="input-group">
+                <label for="arch">Łuk aorty (część środkowa)</label>
+                <div class="input-row">
+                    <div class="input-wrapper"><input type="number" id="arch" placeholder="np. 28"><span class="unit">mm</span></div>
+                    <button type="button" class="help-btn" onclick="showArchHelp()" title="Jak mierzyć łuk aorty?">?</button>
+                </div>
+            </div>
+
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" onclick="prevStep()">← Wstecz</button>
+                <button class="btn btn-primary" onclick="nextStep()">Dalej →</button>
+            </div>
+        </div>
+
+        <!-- Krok 8: Opis -->
+        <div class="card" id="card-8">
+            <div class="opis-header">
+                <h2 class="card-title">Opis badania</h2>
+                <button class="copy-btn all" onclick="copyAllDescription()" title="Kopiuj cały opis">💾</button>
+            </div>
+
+            <div class="opis-warn" id="opis-warn" hidden></div>
+            <div id="opis-sections"></div>
+
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" onclick="prevStep()">← Wstecz</button>
+                <button class="btn btn-success" onclick="newStudy()">🔄 Nowe badanie</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= Kafelki struktur =================
+         Treść kafelka (pola) – w <template id="tile-KLUCZ">; tytuł, wymagane pola, walidacja i podsumowanie – w TILES (skrypt).
+         Krok osadza kafelki atrybutem data-tiles="KLUCZ KLUCZ" – przeniesienie kafelka na inny krok = zmiana tego atrybutu. -->
+    <template id="tile-av">
+        <div class="input-group">
+            <label for="av-type">Budowa zastawki</label>
+            <select id="av-type" onchange="updateAVMorphology()">
+                <option value="tricuspid" selected>Trójpłatkowa</option>
+                <option value="bicuspid">Dwupłatkowa (BAV)</option>
+            </select>
+        </div>
+        <div id="bav-group" hidden>
+            <div class="input-group">
+                <label>Typ BAV (ESC 2024)</label>
+                <div class="choice-buttons three" id="bav-type"></div>
+            </div>
+            <div class="input-group" id="bav-sub-group" hidden>
+                <label id="bav-sub-label"></label>
+                <div class="choice-buttons three" id="bav-sub"></div>
+            </div>
+        </div>
+        <div class="input-group">
+            <label for="av-morphology">Ocena morfologiczna AV</label>
+            <select id="av-morphology"></select>
+        </div>
+    </template>
+
+    <template id="tile-pa">
+        <div class="input-group">
+            <label for="pr">Niedomykalność zastawki pnia płucnego</label>
+            <select id="pr">
+                <option value="none">Brak</option>
+                <option value="trace" selected>Ślad</option>
+                <option value="1/4">1/4</option>
+                <option value="2/4">2/4</option>
+            </select>
+        </div>
+        <div class="input-group">
+            <label for="act">AcT (Acceleration Time)</label>
+            <div class="input-wrapper"><input type="number" id="act" placeholder="np. 120"><span class="unit">ms</span></div>
+        </div>
+        <div class="optional" data-label="szerokość pnia płucnego">
+            <div class="input-group">
+                <label for="pa-width">Szerokość pnia płucnego</label>
+                <div class="input-wrapper"><input type="number" id="pa-width" placeholder="np. 25"><span class="unit">mm</span></div>
+            </div>
+        </div>
+        <div class="optional" data-label="ocenę PDA" data-key="pda">
+            <div class="input-group">
+                <label>PDA (Patent Ductus Arteriosus)</label>
+                <div class="choice-buttons">
+                    <button type="button" class="choice-btn" onclick="choose(this, 'pda', true)">Tak</button>
+                    <button type="button" class="choice-btn" onclick="choose(this, 'pda', false)">Nie</button>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <div class="modal-backdrop" id="confirm-modal" hidden>
+        <div class="modal-box" role="dialog" aria-modal="true">
+            <div class="modal-icon">⚠️</div>
+            <p id="confirm-text"></p>
+            <div class="nav-buttons">
+                <button type="button" class="btn btn-secondary" id="confirm-no">Nie</button>
+                <button type="button" class="btn btn-primary" id="confirm-yes">Tak</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="info-modal" hidden>
+        <div class="modal-box info" role="dialog" aria-modal="true">
+            <div id="info-body"></div>
+            <div class="nav-buttons">
+                <button type="button" class="btn btn-primary" id="info-ok">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= Pomocnicze =================
+        const $ = id => document.getElementById(id);
+        const camel = s => s.replace(/-(\w)/g, (_, ch) => ch.toUpperCase());   // 'e-prime-med' → 'ePrimeMed'
+        const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+        const low = s => s.charAt(0).toLowerCase() + s.slice(1);
+        const listPL = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' i ' + a[a.length - 1];
+        // Zaokrąglanie „połówki w górę” odporne na błąd zmiennoprzecinkowy ((0.425).toFixed(2) daje „0.42”).
+        // Zasada EchoMate: liczymy z wartości dokładnych, zaokrąglamy wynik końcowy do precyzji z opisu
+        // i dopiero wartość zaokrągloną porównujemy z progiem (np. RWT 0.4263 → 0.43 → geometria koncentryczna).
+        const R = (x, d = 0) => {
+            if (x == null || !Number.isFinite(x)) return x;
+            const a = Math.abs(x);
+            if (a < 1e-6) return 0;
+            return Math.sign(x) * Number(Math.round(Number(a + 'e' + d)) + 'e-' + d) + 0;   // + 0: bez „-0”
+        };
+        const F = (x, d = 0) => R(x, d).toFixed(d);     // tekst z zerami końcowymi (RWT 0.40)
+
+        // ================= Ustawienia (⚙) =================
+        // Na razie tylko w pamięci strony (po odświeżeniu – wartości domyślne); docelowo w danych użytkownika (Flutter)
+        const SETTING_DEFS = [
+            { key: 'sup', label: 'X²', desc: 'Indeks górny w jednostkach (m², cm²). Wyłączony: m2, cm2 – zapis akceptowany przez Clininet.' }
+        ];
+        const SETTINGS = { sup: false };
+        const APP_VERSION = '19.2';     // widoczna w panelu ⚙ – pozwala sprawdzić, czy telefon ma aktualną wersję
+        // Tekst opisu: przecinek dziesiętny; potęgi z indeksem górnym albo bez (wg ustawienia X²)
+        // Potęga ułamkowa zapisywana w kodzie jako „^2.7”: X² włączony → ²·⁷; wyłączony → „m2,7” w jednostce, „^2,7” w tekście
+        const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+        const fmt = s => {
+            s = String(s).replace(/(.)\^(\d)\.(\d)/g, (_, pre, a, b) =>
+                pre + (SETTINGS.sup ? `${SUP[a]}·${SUP[b]}` : `${pre === 'm' ? '' : '^'}${a},${b}`));
+            s = s.replace(/(\d)\.(\d)/g, '$1,$2');
+            return SETTINGS.sup ? s : s.replace(/²/g, '2').replace(/³/g, '^3');
+        };
+
+        // ================= Słowniki =================
+        const MORPH = {
+            'normal': 'Morfologicznie prawidłowa',
+            'no-changes': 'Bez zmian',
+            'mild-fibrosis': 'Niewielkie włóknienie brzeżne',
+            'mild-degenerative': 'Niewielkie zmiany zwyrodnieniowe',
+            'degenerative': 'Zmiany zwyrodnieniowe',
+            'calcification': 'Zwapnienia płatków'
+        };
+        const AV_MORPH = {
+            tricuspid: ['normal', 'mild-fibrosis', 'degenerative', 'calcification'],
+            bicuspid: ['no-changes', 'mild-fibrosis', 'degenerative', 'calcification']
+        };
+        const AVMV_MORPH = ['normal', 'mild-degenerative', 'degenerative'];
+        // Nomenklatura BAV wg ESC 2024, ryc. 43 (Michelena i wsp. 2021): typ → podtyp [etykieta, dopisek]
+        const BAV = {
+            fused: { label: 'Sklejenie płatków', hint: '90–95%', subLabel: 'Sklejone płatki', subReq: true,
+                subs: { RL: ['R+L', '70–80%'], RN: ['R+N', '20–30%'], LN: ['L+N', '3–6%'] } },
+            'two-sinus': { label: 'Dwuzatokowa', hint: '5–7%', subLabel: 'Orientacja', subReq: true,
+                subs: { '1': ['Laterolateralna', 'typ 1'], '2a': ['Przednio-tylna', 'typ 2a'], '2b': ['Przednio-tylna', 'typ 2b'] } },
+            partial: { label: 'Częściowe sklejenie', hint: '1 spoidło', subLabel: 'Miejsce sklejenia (opcjonalnie)', subReq: false,
+                subs: { RL: ['R+L'], RN: ['R+N'], LN: ['L+N'] } }
+        };
+        const GRADE = { 'none': 'brak', 'trace': 'ślad', '1/4': '1/4', '2/4': '2/4', '3/4': '3/4', '4/4': '4/4' };
+        const RHYTHM = {
+            'sinus': 'Rytm zatokowy',
+            'af': 'Migotanie przedsionków',
+            'vpace': 'Rytm ze stymulacji komorowej',
+            'lbbb': 'Rytm zatokowy, LBBB',
+            'af-lbbb': 'Migotanie przedsionków, LBBB'
+        };
+        const regurg = g => g === 'none' ? '(-)' : `(${GRADE[g]})`;
+        const significant = g => g !== 'none' && g !== 'trace';
+
+        const WMA_SEGMENTS = {
+            // A4Ch
+            'BInfIVS': 'podstawny dolnej części przegrody międzykomorowej',
+            'MInfIVS': 'środkowy dolnej części przegrody międzykomorowej',
+            'AIVS': 'koniuszkowy przegrody międzykomorowej',
+            'ALat': 'koniuszkowy ściany bocznej',
+            'MAntLat': 'środkowy ściany przednio-bocznej',
+            'BAntLat': 'podstawny ściany przednio-bocznej',
+            // A2Ch
+            'BInf': 'podstawny ściany dolnej',
+            'MInf': 'środkowy ściany dolnej',
+            'AInf': 'koniuszkowy ściany dolnej',
+            'AAnt': 'koniuszkowy ściany przedniej',
+            'MAnt': 'środkowy ściany przedniej',
+            'BAnt': 'podstawny ściany przedniej',
+            // A3Ch
+            'BInfLat': 'podstawny ściany dolno-bocznej',
+            'MInfLat': 'środkowy ściany dolno-bocznej',
+            'AInfLat': 'koniuszkowy ściany dolnej',      // = AInf (deduplikowane w opisie)
+            'AAntA3': 'koniuszkowy ściany przedniej',    // = AAnt (deduplikowane w opisie)
+            'MAntIVS': 'środkowy przedniej części przegrody międzykomorowej',
+            'BAntIVS': 'podstawny przedniej części przegrody międzykomorowej'
+        };
+        const WMA_COLORS = { normo: '#10b981', hypo: '#f59e0b', akineza: '#ef4444' };
+        const WMA_STATES = Object.keys(WMA_COLORS);
+
+        // ================= Normy – jedno źródło dla opisu, „dlaczego?” i wyników =================
+        const NORM = {
+            raa: 17, laa: 21, lavi: 34, rvit: 41,
+            edvi: { M: 74, K: 61 },
+            lvmi: { M: 115, K: 95 },
+            lvhGrade: { M: [131, 148], K: [108, 121] },   // górne granice stopnia łagodnego i umiarkowanego (ASE/EACVI, Marwick 2015 tab. 3)
+            lvmH: { M: 50, K: 47 },       // LVM/wzrost^2.7 [g/m^2.7] – ESC 2024; tylko przy BMI ≥30, bez stopniowania
+            rwt: 0.42,
+            eE: 14, ea: 2, trv: 2.8,
+            ivc: 20,
+            asVmax: 2.0,
+            aoZ: 2,                       // poszerzenie aorty: z > 2 (ESC 2024)
+            aoAbs: { M: 40, K: 36 },      // od tego wymiaru akapit z zaleceniami ESC (ryc. 24: 40–44 mm, kobiety 36–44 mm)
+            arch: { M: 34, K: 31 },       // łuk aorty, część środkowa – górna granica normy (ESC 2024, ryc. 5); brak nomogramu z-score
+            archProx: { M: 37, K: 34 }    // proksymalna część łuku (ESC 2024, ryc. 5) – tylko informacyjnie w „dlaczego?”
+        };
+        // Campens i wsp. 2014 (nomogram w suplemencie ESC 2024): log10(D [mm]) = a + b·log10(wiek) + c·BSA(DuBois); SEE
+        const CAMPENS = {
+            sov: { M: [1.108, 0.136, 0.099, 0.0381], K: [1.100, 0.129, 0.091, 0.0421] },
+            aa: { M: [1.033, 0.188, 0.070, 0.0431], K: [1.001, 0.177, 0.086, 0.0453] }
+        };
+        // Devereux i wsp. 2012, model wzrostowy dla korzenia (SoV), wiek ≥15 lat, populacja bez otyłości:
+        // D [cm] = 1.519 + 0.010·wiek + 0.010·wzrost[cm] − 0.247·płeć (1 = M, 2 = K); SEE 0.215 cm
+        const DEVEREUX_H = { a: 1.519, age: 0.010, ht: 0.010, sex: 0.247, see: 0.215 };
+        // ten sam nomogram, model z BSA: D [cm] = 2.423 + 0.009·wiek + 0.461·BSA − 0.267·płeć; SEE 0.261 cm (do porównania BSA vs wzrost)
+        const DEVEREUX_B = { a: 2.423, age: 0.009, bsa: 0.461, sex: 0.267, see: 0.261 };
+
+        // ================= Kroki formularza =================
+        // Pola kafelków (TILES) dopisuje do kroku mountTiles() – wg atrybutu data-tiles
+        const STEP_LABELS = ['Dane', 'PLAX', 'PSAX', 'A4Ch', 'LV', 'SC', 'SSN', 'Opis'];
+        const STEPS = {
+            1: { req: ['age', 'height', 'weight', 'rhythm'], choice: ['gender'] },
+            2: { req: ['rv', 'ivs', 'lvedd', 'pwd', 'ao', 'la'], opt: ['sov'] },
+            4: { req: ['tv-morphology', 'tr', 'tapse', 'ar', 'av-vmax', 'mv-morphology', 'mr', 'e-wave', 'e-prime-med', 'e-prime-lat'],
+                 opt: ['trv', 'raa', 'rvit', 'av-grad-max', 'av-grad-mean', 'a-wave', 'laa', 'lav'] },
+            5: { req: ['lvef'], opt: ['edv'], choice: ['wma'] },
+            6: { req: ['ivc'], choice: ['ivcCollapse', 'iasLeak'] },
+            7: { opt: ['arch'] }
+        };
+        const OPIS = [
+            ['wymiary', 'Wymiary'],
+            ['mv', 'Zastawka mitralna'],
+            ['av', 'Zastawka aortalna'],
+            ['tv', 'Zastawka trójdzielna'],
+            ['pa', 'Pień i zastawka pnia płucnego'],
+            ['wnioski', 'Wnioski']
+        ];
+
+        let currentStep = 1;
+        const visited = new Set([1]);           // kroki, na których użytkownik już był
+        let maxReached = 1;                     // najdalszy osiągnięty krok (pominięte po drodze zostają oznaczone)
+        const leftIncomplete = new Set();       // kroki opuszczone mimo braków („Tak” w oknie)
+        let bavPrompted = false;                // komunikat o pomiarze SoV przy BAV pokazany
+        let conclusions = [];
+        let openWhy = -1;
+        const studyData = {
+            gender: null, wma: null, ivcCollapse: null, iasLeak: null, pda: null, bavType: null, bavSub: null,
+            wmaSegments: Object.fromEntries(Object.keys(WMA_SEGMENTS).map(k => [k, 'normo']))
+        };
+
+        // ================= Kafelki struktur =================
+        // Każdy kafelek: tytuł, pola wymagane/opcjonalne, dodatkowa walidacja, podświetlenie braków i podsumowanie stanu.
+        // Kafelek nie wie, na którym kroku jest – krok wskazuje go w data-tiles.
+        const TILES = {
+            av: {
+                title: 'Zastawka aortalna',
+                req: ['av-type', 'av-morphology'],
+                valid: () => $('av-type').value !== 'bicuspid' || (!!studyData.bavType && (!BAV[studyData.bavType].subReq || !!studyData.bavSub)),
+                markMissing: () => {
+                    if ($('av-type').value !== 'bicuspid') return;
+                    $('bav-type').classList.toggle('missing', !studyData.bavType);
+                    if (studyData.bavType) $('bav-sub').classList.toggle('missing', BAV[studyData.bavType].subReq && !studyData.bavSub);
+                },
+                summary: () => {
+                    const bic = $('av-type').value === 'bicuspid', m = $('av-morphology').value;
+                    return [bic ? 'Dwupłatkowa' + (bavText() ? ` (${bavText()})` : '') : 'Trójpłatkowa', m && low(MORPH[m])].filter(Boolean).join(', ');
+                }
+            },
+            pa: {
+                title: 'Pień płucny',
+                req: ['pr', 'act'],
+                opt: ['pa-width'],
+                summary: () => [
+                    $('pr').value && `PR ${GRADE[$('pr').value]}`,
+                    $('act').value && `AcT ${$('act').value} ms`,
+                    $('pa-width').value && `PA ${$('pa-width').value} mm`,
+                    studyData.pda != null && `PDA ${studyData.pda ? '(+)' : '(-)'}`
+                ].filter(Boolean).join(' · ')
+            }
+        };
+        const STEP_TILES = {};                 // krok → klucze kafelków (z data-tiles)
+        const touchedTiles = new Set();        // kafelki, w których coś wpisano
+        let openTile = null;
+
+        // Osadza kafelki na krokach: przycisk-kafelek w siatce, panel z polami pod siatką; pola kafelka dopisywane do STEPS
+        function mountTiles() {
+            document.querySelectorAll('.tile-grid[data-tiles]').forEach(grid => {
+                const step = +grid.closest('.card').id.replace('card-', '');
+                const keys = grid.dataset.tiles.split(/\s+/).filter(Boolean);
+                const st = STEPS[step] = STEPS[step] || {};
+                const panels = document.createElement('div');
+                grid.after(panels);
+                STEP_TILES[step] = keys;
+                keys.forEach(k => {
+                    const t = TILES[k];
+                    st.req = [...(st.req || []), ...(t.req || [])];
+                    st.opt = [...(st.opt || []), ...(t.opt || [])];
+                    const tile = document.createElement('button');
+                    tile.type = 'button';
+                    tile.className = 'tile';
+                    tile.id = 'tile-btn-' + k;
+                    tile.innerHTML = `<span class="tile-dot"></span><span class="tile-title">${t.title}</span><span class="tile-sum"></span>`;
+                    tile.onclick = () => showTile(openTile === k ? null : k);
+                    grid.append(tile);
+                    const panel = document.createElement('div');
+                    panel.className = 'tile-panel';
+                    panel.id = 'tile-panel-' + k;
+                    panel.hidden = true;
+                    panel.append($('tile-' + k).content.cloneNode(true));
+                    ['input', 'change', 'click'].forEach(ev => panel.addEventListener(ev, () => touchedTiles.add(k)));
+                    panels.append(panel);
+                });
+            });
+        }
+
+        function showTile(k) {
+            openTile = k;
+            Object.values(STEP_TILES).flat().forEach(x => {
+                $('tile-panel-' + x).hidden = x !== k;
+                $('tile-btn-' + x).classList.toggle('open', x === k);
+            });
+            refreshTiles();
+        }
+
+        const tileComplete = k => (TILES[k].req || []).every(id => $(id).value !== '') && (!TILES[k].valid || TILES[k].valid());
+
+        // Stan kafelka: ✓ kompletny; ! braki (po edycji i zamknięciu kafelka albo po opuszczeniu kroku z brakami); szary – nieruszony
+        function refreshTiles() {
+            Object.entries(STEP_TILES).forEach(([step, keys]) => keys.forEach(k => {
+                const ok = tileComplete(k);
+                const bad = !ok && (leftIncomplete.has(+step) || (touchedTiles.has(k) && openTile !== k));
+                const el = $('tile-btn-' + k);
+                el.classList.toggle('ok', ok);
+                el.classList.toggle('bad', bad);
+                el.querySelector('.tile-dot').textContent = ok ? '✓' : bad ? '!' : '';
+                el.querySelector('.tile-sum').textContent = TILES[k].summary() || 'Kliknij, aby uzupełnić';
+            }));
+        }
+
+        // ================= Inicjalizacja =================
+        function init() {
+            mountTiles();
+            $('progress-steps').innerHTML = STEP_LABELS.map((l, i) =>
+                `<div class="step" id="step-${i + 1}" onclick="requestStep(${i + 1})"><span class="step-circle">${i + 1}</span><span class="step-label">${l}</span></div>`).join('');
+
+            // Okno potwierdzenia i usuwanie czerwonych obramowań po uzupełnieniu pola
+            $('confirm-no').onclick = () => closeConfirm(false);
+            $('confirm-yes').onclick = () => closeConfirm(true);
+            $('confirm-modal').onclick = e => { if (e.target.id === 'confirm-modal') closeConfirm(false); };
+            $('info-ok').onclick = closeInfo;
+            $('info-modal').onclick = e => { if (e.target.id === 'info-modal') closeInfo(); };
+            document.addEventListener('keydown', e => {
+                if (e.key !== 'Escape') return;
+                if (!$('confirm-modal').hidden) closeConfirm(false);
+                if (!$('info-modal').hidden) closeInfo();
+            });
+            ['input', 'change'].forEach(ev => document.addEventListener(ev, e => e.target.classList?.remove('missing')));
+            ['input', 'change', 'click'].forEach(ev => document.addEventListener(ev, refreshTiles));   // stan kafelków po każdej zmianie
+
+            const options = (keys, labels) => '<option value="">Wybierz...</option>' + keys.map(k => `<option value="${k}">${labels[k]}</option>`).join('');
+            document.querySelectorAll('.grade-select').forEach(s => s.innerHTML = options(Object.keys(GRADE), { ...GRADE, none: 'Brak', trace: 'Ślad' }));
+            document.querySelectorAll('.morph-select').forEach(s => s.innerHTML = options(AVMV_MORPH, MORPH));
+            updateAVMorphology();
+
+            $('opis-sections').innerHTML = OPIS.map(([k, t]) => `
+                <div class="opis-section">
+                    <button class="copy-btn" onclick="copySection('${k}')" title="Kopiuj">💾</button>
+                    <h3>${t}</h3>
+                    ${k === 'wnioski' ? '<div class="opis-hint">Kliknij zdanie, aby zobaczyć „dlaczego?”</div>' : ''}
+                    <div class="opis-text" id="${k}-text"></div>
+                    ${k === 'wnioski' ? '<div class="why-box" id="why-box" hidden></div>' : ''}
+                </div>`).join('');
+
+            setupOptionals();
+            setupNumberInputs();
+            setupSwipe();
+            renderSettings();
+            document.addEventListener('click', e => { if (!e.target.closest('.settings')) toggleSettings(false); });   // klik poza panelem zamyka
+            document.querySelectorAll('.wma-segment').forEach(p => p.addEventListener('click', () => toggleWMASegment(p.id)));
+            updateProgress();
+            refreshTiles();
+        }
+
+        // Pola liczbowe: tylko wartości nieujemne. Pole, które może być ujemne (np. GLS w przyszłości), oznaczyć atrybutem data-negative.
+        function setupNumberInputs() {
+            document.querySelectorAll('input[type="number"]:not([data-negative])').forEach(el => {
+                el.min = 0;
+                el.addEventListener('keydown', e => { if (['-', '+', 'e', 'E'].includes(e.key)) e.preventDefault(); });
+                // klawiatury ekranowe i wklejanie omijają keydown: „-5” → 5, samo „-” → puste pole
+                el.addEventListener('input', () => {
+                    if (el.validity.badInput) el.value = '';
+                    else if (parseFloat(el.value) < 0) el.value = String(Math.abs(parseFloat(el.value)));
+                });
+            });
+        }
+
+        // Panel ustawień: przyciski wciśnięty / odciśnięty
+        function renderSettings() {
+            $('app-ver').textContent = `EchoMate, wersja ${APP_VERSION}`;
+            $('settings-list').innerHTML = SETTING_DEFS.map(s => `<div class="setting-row">
+                <button type="button" class="toggle-chip${SETTINGS[s.key] ? ' on' : ''}" id="set-${s.key}" aria-pressed="${SETTINGS[s.key]}" onclick="toggleSetting('${s.key}')">${s.label}</button>
+                <span>${s.desc}</span></div>`).join('');
+        }
+        function toggleSettings(open = $('settings-panel').hidden) {
+            $('settings-panel').hidden = !open;
+            $('settings-btn').classList.toggle('open', open);
+        }
+        function toggleSetting(key) {
+            SETTINGS[key] = !SETTINGS[key];
+            $('set-' + key).classList.toggle('on', SETTINGS[key]);
+            $('set-' + key).setAttribute('aria-pressed', SETTINGS[key]);
+            if (currentStep === 8) generateDescription();   // odśwież gotowy opis
+        }
+
+        // Gest przesunięcia palcem po ekranie: w lewo – dalej, w prawo – wstecz
+        function setupSwipe() {
+            let x0 = null, y0 = 0, t0 = 0;
+            document.addEventListener('touchstart', e => {
+                const t = e.touches[0];
+                const skip = e.touches.length > 1 || !$('confirm-modal').hidden || !$('info-modal').hidden
+                    || e.target.closest('input, select, textarea')
+                    || t.clientX < 24 || t.clientX > innerWidth - 24;   // krawędzie ekranu zostają dla gestów przeglądarki (np. „wstecz” w iOS)
+                x0 = skip ? null : t.clientX;
+                y0 = t.clientY;
+                t0 = Date.now();
+            }, { passive: true });
+            document.addEventListener('touchend', e => {
+                if (x0 == null) return;
+                const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+                x0 = null;
+                // tylko wyraźny, szybki ruch poziomy; zaznaczanie tekstu (np. w opisie) nie przełącza kroku
+                if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) / 2 || Date.now() - t0 > 700 || String(getSelection())) return;
+                if (dx < 0) nextStep(); else prevStep();
+            }, { passive: true });
+        }
+
+        // Pola opcjonalne: przyciski „+ Dodaj X” / „✕ Usuń X” generowane automatycznie
+        function setupOptionals() {
+            document.querySelectorAll('.optional').forEach(box => {
+                const label = box.dataset.label;
+                const add = document.createElement('button');
+                const del = document.createElement('button');
+                add.type = del.type = 'button';
+                add.className = 'btn btn-add';
+                del.className = 'btn btn-remove';
+                add.innerHTML = `<span>+</span><span>Dodaj ${label}</span>`;
+                del.innerHTML = `<span>✕</span><span>Usuń ${label}</span>`;
+                box.before(add);
+                box.append(del);
+                box.hidden = true;
+                add.onclick = () => { add.hidden = true; box.hidden = false; box.querySelector('input')?.focus(); };
+                del.onclick = () => {
+                    add.hidden = false;
+                    box.hidden = true;
+                    box.querySelectorAll('input').forEach(i => { i.value = ''; studyData[camel(i.id)] = null; });
+                    box.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+                    if (box.dataset.key) studyData[box.dataset.key] = null;
+                };
+            });
+        }
+
+        // ================= Interakcje formularza =================
+        function choose(btn, key, value) {
+            btn.parentElement.querySelectorAll('.choice-btn').forEach(b => b.classList.toggle('selected', b === btn));
+            btn.parentElement.classList.remove('missing');
+            studyData[key] = value;
+            if (key === 'wma') {
+                $('wma-map-section').hidden = !value;
+                if (!value) Object.keys(WMA_SEGMENTS).forEach(id => setSegment(id, 'normo'));
+            }
+        }
+
+        function setSegment(id, state) {
+            studyData.wmaSegments[id] = state;
+            $(id).setAttribute('fill', WMA_COLORS[state]);
+        }
+
+        function toggleWMASegment(id) {
+            const i = WMA_STATES.indexOf(studyData.wmaSegments[id]);
+            setSegment(id, WMA_STATES[(i + 1) % WMA_STATES.length]);
+        }
+
+        function switchProjection(p) {
+            document.querySelectorAll('.projection').forEach(el => el.hidden = el.id !== 'projection-' + p);
+            document.querySelectorAll('.projection-tab').forEach(t => t.classList.toggle('active', t.dataset.proj === p));
+        }
+
+        function toggleAccordion(id) {
+            document.querySelectorAll('.accordion-section').forEach(s => s.classList.toggle('active', s.id === 'section-' + id));
+        }
+
+        // Pole SoV (korzeń aorty) – domyślnie schowane; „+ SoV” przy aorcie wstępującej otwiera, „✕ SoV” przy korzeniu zamyka i czyści
+        function setSoV(open) {
+            $('sov-group').hidden = !open;
+            $('sov-add').hidden = open;
+            if (!open) { $('sov').value = ''; studyData.sov = null; $('sov').classList.remove('missing'); }
+        }
+
+        // Okno informacyjne z przyciskiem OK (pomoc, komunikat BAV)
+        let infoOk = null;
+        function showInfo(html, onOk) {
+            $('info-body').innerHTML = html;
+            infoOk = onOk || null;
+            $('info-modal').hidden = false;
+            $('info-ok').focus();
+        }
+        function closeInfo() {
+            $('info-modal').hidden = true;
+            const f = infoOk; infoOk = null;
+            if (f) f();
+        }
+        function showAortaHelp() {
+            showInfo(`<h3>Jak mierzyć aortę?</h3>
+                <p>Pomiar aorty wykonujemy metodą <b>leading edge – leading edge</b> (od krawędzi ściany przedniej bliższej głowicy do krawędzi ściany tylnej bliższej głowicy), bo lepiej koreluje z CT i CMR.</p>
+                <p>Mierzymy w <b>końcu rozkurczu</b>, bo w skurczu aorta poszerza się o ok. 2 mm.</p>
+                <p>Mierzymy największy wymiar, prostopadle do długiej osi aorty. Aortę wstępującą najlepiej uwidocznić po przesunięciu głowicy o 1–2 międzyżebrza wyżej (wysokie okno przymostkowe).</p>
+                <div class="help-fig">Schemat pomiaru – wkrótce</div>`);
+        }
+
+        function showArchHelp() {
+            showInfo(`<h3>Jak mierzyć łuk aorty?</h3>
+                <p>Projekcja nadmostkowa (SSN), oś długa łuku – głowa odchylona do tyłu, głowica w dołku jarzmowym, znacznik w kierunku lewego barku.</p>
+                <p>Mierzymy <b>część środkową łuku</b> (między odejściem lewej tętnicy szyjnej wspólnej a lewej tętnicy podobojczykowej), prostopadle do osi naczynia, metodą <b>leading edge – leading edge</b> w <b>końcu rozkurczu</b>.</p>
+                <p>Pomiar łuku w TTE jest orientacyjny – poszerzenie wymaga potwierdzenia w CT lub CMR (ESC 2024).</p>
+                <div class="help-fig">Schemat pomiaru – wkrótce</div>`);
+        }
+
+        function updateRhythm() {
+            const af = ['af', 'af-lbbb'].includes($('rhythm').value);
+            $('a-wave-group').hidden = af;                 // w AF nie ma fali A
+            if (af) { $('a-wave').value = ''; studyData.aWave = null; }
+        }
+
+        function updateTRV() {
+            const show = !['', 'none'].includes($('tr').value);
+            $('trv-group').hidden = !show;
+            if (!show) $('trv').value = '';
+        }
+
+        function updateAVGradients() {
+            const v = parseFloat($('av-vmax').value);
+            const show = v >= NORM.asVmax;
+            $('av-gradients-group').hidden = !show;
+            $('av-grad-max').value = show ? Math.round(4 * v * v) : '';   // PGmax = 4 × V²
+            if (!show) $('av-grad-mean').value = '';
+        }
+
+        function updateAVMorphology() {
+            const bic = $('av-type').value === 'bicuspid';
+            $('bav-group').hidden = !bic;
+            if (!bic) studyData.bavType = studyData.bavSub = null;
+            renderBAV();
+            $('av-morphology').innerHTML = '<option value="">Wybierz...</option>' +
+                AV_MORPH[$('av-type').value].map(k => `<option value="${k}">${MORPH[k]}</option>`).join('');
+        }
+
+        // BAV: typ (sklejenie / dwuzatokowa / częściowe sklejenie) → podtyp; przyciski generowane z BAV
+        function renderBAV() {
+            const t = studyData.bavType;
+            const btn = (v, [a, b], on, fn) => `<button type="button" class="choice-btn${on ? ' selected' : ''}" onclick="${fn}('${v}')">${a}${b ? `<small>${b}</small>` : ''}</button>`;
+            $('bav-type').innerHTML = Object.entries(BAV).map(([k, x]) => btn(k, [x.label, x.hint], k === t, 'pickBavType')).join('');
+            $('bav-sub-group').hidden = !t;
+            if (!t) return;
+            $('bav-sub-label').textContent = BAV[t].subLabel;
+            $('bav-sub').innerHTML = Object.entries(BAV[t].subs).map(([k, s]) => btn(k, s, k === studyData.bavSub, 'pickBavSub')).join('');
+        }
+        function pickBavType(t) {
+            if (studyData.bavType !== t) studyData.bavSub = null;
+            studyData.bavType = t;
+            $('bav-type').classList.remove('missing');
+            $('bav-sub').classList.remove('missing');
+            renderBAV();
+        }
+        function pickBavSub(s) {
+            // podtyp opcjonalny (częściowe sklejenie) można odznaczyć ponownym kliknięciem
+            studyData.bavSub = studyData.bavSub === s && !BAV[studyData.bavType].subReq ? null : s;
+            $('bav-sub').classList.remove('missing');
+            renderBAV();
+        }
+        // Klasyfikacja BAV słownie – do opisu zastawki aortalnej, kafelka i „dlaczego?”
+        function bavText() {
+            const t = studyData.bavType, s = studyData.bavSub;
+            if (!t) return '';
+            if (t === 'two-sinus') return 'dwuzatokowa' + (s ? `, ${low(BAV[t].subs[s][0])} – ${BAV[t].subs[s][1]}` : '');
+            return (t === 'fused' ? 'sklejenie płatków' : 'częściowe sklejenie płatków') + (s ? ' ' + BAV[t].subs[s][0] : '');
+        }
+
+        // ================= Nawigacja =================
+        function readField(id) {
+            const el = $(id);
+            if (el.value === '') return null;
+            return el.type === 'number' ? parseFloat(el.value) : el.value;
+        }
+
+        // Czy na danym kroku uzupełniono wszystkie wymagane pola (bez komunikatów)
+        function stepValid(step) {
+            const st = STEPS[step];
+            if (!st) return true;
+            if ((st.req || []).some(id => $(id).value === '')) return false;
+            if ((st.choice || []).some(k => studyData[k] === null)) return false;
+            if ((STEP_TILES[step] || []).some(k => TILES[k].valid && !TILES[k].valid())) return false;
+            if (step === 2 && $('av-type').value === 'bicuspid' && $('sov').value === '') return false;   // BAV: wymagany SoV
+            return true;
+        }
+
+        // Zapis pól kroku do studyData – zawsze, także niekompletnych (puste = null)
+        function saveStep(step) {
+            const st = STEPS[step];
+            if (st) [...(st.req || []), ...(st.opt || [])].forEach(id => studyData[camel(id)] = readField(id));
+        }
+
+        // Czerwone obramowanie pustych wymaganych pól na kroku opuszczonym z brakami; otwiera pierwszy niekompletny kafelek
+        function markMissing(step) {
+            const st = STEPS[step];
+            if (!st || !leftIncomplete.has(step)) return;
+            (st.req || []).forEach(id => $(id).classList.toggle('missing', $(id).value === ''));
+            const tiles = STEP_TILES[step] || [];
+            tiles.forEach(k => TILES[k].markMissing?.());
+            const first = tiles.find(k => !tileComplete(k));
+            if (first) showTile(first);
+            if (step === 2 && $('av-type').value === 'bicuspid' && $('sov').value === '') { setSoV(true); $('sov').classList.add('missing'); }
+            (st.choice || []).forEach(k => {
+                const group = document.querySelector(`.choice-btn[onclick*="'${k}'"]`)?.parentElement;
+                group?.classList.toggle('missing', studyData[k] === null);
+            });
+        }
+
+        function updateProgress() {
+            $('progress-fill').style.width = (currentStep / STEP_LABELS.length * 100) + '%';
+            STEP_LABELS.forEach((_, i) => {
+                const n = i + 1, el = $(`step-${n}`);
+                const shown = n !== currentStep && (n < maxReached || visited.has(n));
+                const ok = stepValid(n);
+                el.classList.toggle('active', n === currentStep);
+                el.classList.toggle('completed', shown && ok);
+                el.classList.toggle('incomplete', shown && !ok);
+            });
+        }
+
+        function goTo(step) {
+            const back = step < currentStep;                   // kierunek animacji karty
+            $(`card-${currentStep}`).classList.remove('active');
+            currentStep = step;
+            visited.add(step);
+            maxReached = Math.max(maxReached, step);
+            $(`card-${step}`).classList.toggle('back', back);
+            $(`card-${step}`).classList.add('active');
+            markMissing(step);
+            updateProgress();
+            refreshTiles();
+            if (step === 8) generateDescription();
+            window.scrollTo(0, 0);
+        }
+
+        // Przejście na dowolny krok: wstecz zawsze, naprzód – z pytaniem, jeśli bieżący krok ma braki
+        function requestStep(target) {
+            if (target === currentStep || target < 1 || target > STEP_LABELS.length) return;
+            saveStep(currentStep);
+            // BAV bez pomiaru korzenia aorty → komunikat i powrót do PLAX (raz na badanie)
+            if (currentStep === 3 && target > 3 && $('av-type').value === 'bicuspid' && $('sov').value === '' && !bavPrompted) {
+                bavPrompted = true;
+                return showInfo(`<div class="center"><div class="modal-icon">⚠️</div>
+                    <p>W przypadku dwupłatkowej zastawki aortalnej należy zmierzyć również <b>korzeń aorty</b> (zatoki Valsalvy).</p></div>`,
+                    () => { leftIncomplete.add(2); goTo(2); $('sov').focus(); });
+            }
+            if (target < currentStep || stepValid(currentStep)) return goTo(target);
+            askConfirm('Nie uzupełniłeś wszystkich wymaganych elementów. Chcesz przejść dalej?', () => { leftIncomplete.add(currentStep); goTo(target); });
+        }
+
+        // Własne okno Tak/Nie zamiast confirm() – w podglądach plików (komunikatory, poczta) confirm() bywa po cichu blokowane
+        let confirmAction = null;
+        function askConfirm(msg, onYes) {
+            $('confirm-text').textContent = msg;
+            confirmAction = onYes;
+            $('confirm-modal').hidden = false;
+            $('confirm-yes').focus();
+        }
+        function closeConfirm(yes) {
+            $('confirm-modal').hidden = true;
+            const f = confirmAction; confirmAction = null;
+            if (yes && f) f();
+        }
+
+        function nextStep() { requestStep(currentStep + 1); }
+        function prevStep() { requestStep(currentStep - 1); }
+
+        function newStudy() {
+            askConfirm('Rozpocząć nowe badanie? Dane bieżącego badania zostaną usunięte.', () => location.reload());
+        }
+
+        // ================= Obliczenia =================
+        // has('a','b') → wszystkie pola uzupełnione; brakujące dane dają null zamiast NaN
+        const has = (...keys) => keys.every(k => studyData[k] != null && !Number.isNaN(studyData[k]));
+
+        // Precyzja wyników liczonych (zgodna z zapisem w opisie i w tabelach norm)
+        const PREC = { bsa: 2, bmi: 1, lvMass: 0, lvmi: 0, lvmH: 0, rwt: 2, lavi: 0, edvi: 0, ea: 2, eE: 1, z: 1 };
+
+        function compute() {
+            const d = studyData;
+            const sexKnown = d.gender != null, male = d.gender === 'M';
+            const bsa = has('height', 'weight') ? 0.007184 * d.height ** 0.725 * d.weight ** 0.425 : null;   // DuBois
+            let lvMass = null, rwt = null;
+            if (has('ivs', 'lvedd', 'pwd')) {
+                const [ivs, lvedd, pwd] = [d.ivs, d.lvedd, d.pwd].map(v => v / 10);    // mm → cm
+                lvMass = 0.8 * 1.04 * ((ivs + lvedd + pwd) ** 3 - lvedd ** 3) + 0.6;    // Devereux (ASE)
+                rwt = 2 * pwd / lvedd;
+            }
+            let ePrimeLim = null;
+            const bmi = has('height', 'weight') ? d.weight / (d.height / 100) ** 2 : null;
+            const aorta = {};
+            if (has('age') && sexKnown) {
+                const age = d.age, young = age < 40, middle = age <= 65;
+                ePrimeLim = young ? (male ? { med: 7, lat: 9 } : { med: 8, lat: 11 }) : middle ? { med: 5, lat: 6 } : { med: 4, lat: 5 };
+                ePrimeLim.label = young ? '<40 lat' : middle ? '40–65 lat' : '>65 lat';
+                // Aorta: z-score i ggn (z = 2) wg Campens 2014
+                if (bsa && age > 0) for (const [lvl, key] of [['aa', 'ao'], ['sov', 'sov']]) {
+                    if (d[key] == null) continue;
+                    const [a, b, cc, see] = CAMPENS[lvl][male ? 'M' : 'K'];
+                    const pred = a + b * Math.log10(age) + cc * bsa;
+                    aorta[lvl] = { d: d[key], z: (Math.log10(d[key]) - pred) / see, mean: 10 ** pred, uln: 10 ** (pred + NORM.aoZ * see) };
+                }
+                // Korzeń: dodatkowo z-score względem wzrostu (Devereux 2012) – BSA może zaniżać ocenę u osób z nadwagą
+                if (aorta.sov && age >= 15 && has('height')) {
+                    const H = DEVEREUX_H, predH = H.a + H.age * age + H.ht * d.height - H.sex * (male ? 1 : 2);   // cm
+                    aorta.sov.zH = (d.sov / 10 - predH) / H.see;
+                    aorta.sov.ulnH = (predH + NORM.aoZ * H.see) * 10;                                         // mm
+                    const B = DEVEREUX_B, predB = B.a + B.age * age + B.bsa * bsa - B.sex * (male ? 1 : 2);
+                    aorta.sov.zDB = (d.sov / 10 - predB) / B.see;
+                }
+            }
+            const c = {
+                male, sex: sexKnown ? (male ? 'M' : 'K') : null, bsa, lvMass, rwt,
+                lvmi: lvMass != null && bsa ? lvMass / bsa : null,
+                lvmH: lvMass != null && has('height') ? lvMass / (d.height / 100) ** 2.7 : null,   // LVM/wzrost^2.7 (wzrost w m)
+                lavi: d.lav && bsa ? d.lav / bsa : null,
+                edvi: d.edv && bsa ? d.edv / bsa : null,
+                ea: d.aWave && d.eWave ? d.eWave / d.aWave : null,
+                eE: has('eWave', 'ePrimeMed', 'ePrimeLat') ? d.eWave / ((d.ePrimeMed + d.ePrimeLat) / 2) : null,
+                trpg: d.trv ? Math.round(4 * d.trv ** 2) : null,
+                ePrimeLim, bmi, aorta
+            };
+            // Wartości zaokrąglone do precyzji z opisu – na nich odbywa się KAŻDA ocena względem progów (c.r.*)
+            c.r = Object.fromEntries(Object.entries(PREC).map(([k, dec]) => [k, c[k] == null ? null : R(c[k], dec)]));
+            Object.values(aorta).forEach(a => ['z', 'zH', 'zDB'].forEach(k => { if (a[k] != null) a[k + 'R'] = R(a[k], PREC.z); }));
+            return c;
+        }
+
+        // Wiersz tabeli „dlaczego?”: v = null → „nie podano”; bad = undefined → wiersz informacyjny
+        const row = (p, v, n = '—', bad) => ({ p, v, n, bad });
+
+        // ================= Wnioski (tekst + uzasadnienie) =================
+        // Wniosek pojawia się tylko, gdy są dane potrzebne do jego wyliczenia
+        function buildConclusions() {
+            const d = studyData, c = compute(), list = [];
+            const yn = b => b ? 'tak' : 'nie';
+            const par = a => a.length ? ` (${a.join(', ')})` : '';
+
+            // 0. BSA – na początku wniosków
+            if (c.bsa != null) list.push({
+                key: 'bsa',
+                text: `BSA ${F(c.bsa, 2)} m².`,
+                rows: [
+                    row('Wzrost', `${d.height} cm`),
+                    row('Masa ciała', `${d.weight} kg`),
+                    row('BMI', `${F(c.bmi, 1)} kg/m²`),
+                    row('BSA (DuBois)', `${F(c.bsa, 2)} m²`)
+                ],
+                note: 'BSA = 0,007184 × wzrost[cm]^0,725 × masa[kg]^0,425 (DuBois). Ten sam wzór stosują prace, z których pochodzą normy aorty ' +
+                    '(Devereux 2012; Campens 2014 – wersja DuBois). U dzieci (BSA <0,7 m²) preferowany jest wzór Haycocka.'
+            });
+
+            // 1. Wielkość jam serca
+            const chambers = [
+                { name: 'prawy przedsionek', fem: false, m: [['RAA', d.raa, 'cm²', NORM.raa, 1]] },
+                { name: 'lewy przedsionek', fem: false, m: [['LAA', d.laa, 'cm²', NORM.laa, 1], ['LAVi', c.lavi, 'ml/m²', NORM.lavi, 0, d.lav && `LAV ${d.lav} ml`]] },
+                { name: 'prawa komora', fem: true, m: [['RVIT', d.rvit, 'mm', NORM.rvit, 1]] },
+                { name: 'lewa komora', fem: true, m: [['EDVi', c.edvi, 'ml/m²', c.sex && NORM.edvi[c.sex], 0, d.edv && `EDV ${d.edv} ml`]] }
+            ];
+            const big = [], bigVals = [], okVals = [], rows1 = [];
+            chambers.forEach(ch => {
+                const vals = [];
+                let enlarged = false;
+                ch.m.forEach(([lab, v, unit, lim, dec, raw]) => {
+                    if (lim == null) return;                       // EDVi bez znanej płci
+                    const n = `≤${lim} ${unit}`;
+                    if (v == null) return rows1.push(row(lab, null, n));
+                    const x = R(v, dec), bad = x > lim;   // ocena na wartości zaokrąglonej (tej z opisu)
+                    enlarged = enlarged || bad;
+                    vals.push(`${lab} ${x} ${unit}`);
+                    rows1.push(row(lab, `${x} ${unit}${raw ? ` (${raw})` : ''}`, n, bad));
+                });
+                if (enlarged) { big.push(ch); bigVals.push(...vals); } else okVals.push(...vals);
+            });
+            list.push({
+                key: 'size',
+                text: big.length
+                    ? `${big[0].fem ? 'Powiększona' : 'Powiększony'} ${listPL(big.map(ch => ch.name))}${par(bigVals)}${okVals.length ? `; pozostałe jamy nieposzerzone${par(okVals)}` : ''}.`
+                    : `Serce wielkości prawidłowej${par(okVals)}.`,
+                rows: rows1,
+                note: rows1.every(r => r.v == null)
+                    ? 'Nie podano opcjonalnych pomiarów jam (RAA, LAA, LAV, RVIT, EDV) – zdanie domyślne.'
+                    : (c.lavi || c.edvi) ? `Indeksacja do BSA ${F(c.bsa, 2)} m² (DuBois). EDVi: norma dla płci ${c.sex}.` : ''
+            });
+
+            // 2. Kurczliwość odcinkowa
+            if (d.wma != null) {
+                const ak = [], hy = [], seen = new Set(), rows2 = [];
+                if (d.wma) Object.entries(d.wmaSegments).forEach(([id, st]) => {
+                    const name = WMA_SEGMENTS[id];
+                    if (st === 'normo' || seen.has(name)) return;
+                    seen.add(name);
+                    (st === 'akineza' ? ak : hy).push(name);
+                    rows2.push(row(cap(name), st === 'akineza' ? 'akineza' : 'hipokineza', 'normokineza', true));
+                });
+                const wmaParts = [];
+                if (ak.length) wmaParts.push(`akineza segment${ak.length === 1 ? 'u' : 'ów'} ${listPL(ak)}`);
+                if (hy.length) wmaParts.push(`hipokineza segment${hy.length === 1 ? 'u' : 'ów'} ${listPL(hy)}`);
+                list.push({
+                    key: 'wma',
+                    text: wmaParts.length ? cap(wmaParts.join(', ')) + '.' : 'Bez odcinkowych zaburzeń kurczliwości.',
+                    rows: rows2.length ? rows2 : [row('Zaburzenia kurczliwości', d.wma ? 'zaznaczono „obecne”, brak zaznaczonych segmentów' : 'nieobecne', 'nieobecne', !!d.wma)],
+                    note: d.lvef != null ? `LVEF ${d.lvef}%.` : ''
+                });
+            }
+
+            // 3. Przerost / geometria LV – ocena podstawowa wg BSA (ze stopniem); przy BMI ≥30 dodatkowo LVM/wzrost^2.7 (ESC 2024),
+            //    który zmienia wniosek tylko wtedy, gdy wg BSA nie ma przerostu, a wg wzrostu jest. Ocena na wartościach zaokrąglonych.
+            if (c.lvmi != null && c.sex) {
+                const lim = NORM.lvmi[c.sex], lvmi = c.r.lvmi, rwt = c.r.rwt;
+                const lvmiHigh = lvmi > lim, rwtHigh = rwt > NORM.rwt;
+                const htShown = c.r.bmi != null && c.r.bmi >= 30 && c.lvmH != null;
+                const htLim = NORM.lvmH[c.sex], htHigh = htShown && c.r.lvmH > htLim;
+                const htOnly = !lvmiHigh && htHigh;
+                const [mild, mod] = NORM.lvhGrade[c.sex];
+                const grade = !lvmiHigh ? '' : lvmi <= mild ? 'łagodny' : lvmi <= mod ? 'umiarkowany' : 'ciężki';
+                const geom = rwtHigh ? 'koncentryczny' : 'ekscentryczny';
+                const vals = `LVMI ${lvmi} g/m², RWT ${F(rwt, 2)}`;
+                list.push({
+                    key: 'lvh',
+                    text: lvmiHigh ? `${cap(grade)} przerost ${geom} mięśnia lewej komory (${vals}).`
+                        : htOnly ? `Przerost ${geom} mięśnia lewej komory w indeksacji do wzrostu (LVM/wzrost^2.7 ${c.r.lvmH} g/m^2.7; ${vals}).`
+                        : rwtHigh ? `Koncentryczna przebudowa mięśnia lewej komory (${vals}).`
+                        : `Bez przerostu (${vals}).`,
+                    rows: [
+                        row('LVMI (wg BSA)', `${lvmi} g/m²`, `≤${lim} g/m² (${c.sex})`, lvmiHigh),
+                        ...(htShown ? [row('LVM/wzrost^2.7', `${c.r.lvmH} g/m^2.7`, `≤${htLim} g/m^2.7 (${c.sex})`, htHigh)] : []),
+                        row('RWT', F(rwt, 2), `≤${NORM.rwt}`, rwtHigh),
+                        row('Masa LV', `${c.r.lvMass} g`),
+                        row('BSA', `${F(c.bsa, 2)} m²`),
+                        ...(htShown ? [row('Wzrost / BMI', `${d.height} cm / ${F(c.bmi, 1)} kg/m²`, 'BMI ≥30: ocena także wg wzrostu')] : [])
+                    ],
+                    note: (grade ? `Stopień przerostu wg LVMI: ${grade} (${c.sex}: łagodny ${lim + 1}–${mild}, umiarkowany ${mild + 1}–${mod}, ciężki ≥${mod + 1} g/m²). ` +
+                            'Stopnie wg konsensusu ASE/EACVI (2005, powtórzone w 2015) – podział statystyczny, nie oparty na rokowaniu. ' : '') +
+                        (htShown ? `Otyłość (BMI ≥30): masa LV oceniona dodatkowo względem wzrostu^2.7 – ESC 2024: przerost >${NORM.lvmH.M} g/m^2.7 (M), >${NORM.lvmH.K} g/m^2.7 (K), bez stopniowania. ` +
+                            'BSA rośnie z masą tkanki tłuszczowej, więc indeksacja do BSA może maskować przerost związany z otyłością; ocena względem BSA pozostaje podstawowa. ' +
+                            'Wykładnik 2.7 zawyża wynik u osób niskich, a zaniża u wysokich. ' +
+                            (htOnly ? 'Rozbieżność: masa LV w normie względem BSA, ale przekracza próg względem wzrostu. ' : '') : '') +
+                        'Masa LV wg Devereux (ASE): 0.8 × 1.04 × [(IVS + LVEDD + PWd)³ − LVEDD³] + 0.6. RWT = 2 × PWd / LVEDD. ' +
+                        'Ocena na wartościach zaokrąglonych: LVMI i LVM/wzrost^2.7 – liczby całkowite, RWT – dwa miejsca po przecinku.'
+                });
+            }
+
+            // 4. Funkcja rozkurczowa
+            if (c.eE != null && c.ePrimeLim) {
+                const lim = c.ePrimeLim;
+                const ePrimeOk = d.ePrimeMed >= lim.med && d.ePrimeLat >= lim.lat;
+                const laHigh = c.lavi != null ? c.r.lavi > NORM.lavi : d.laa > NORM.laa;
+                const crit = [c.r.eE > NORM.eE, laHigh, d.trv > NORM.trv].filter(Boolean).length;
+                const supra = ePrimeOk && c.r.ea >= NORM.ea;
+                list.push({
+                    key: 'dia',
+                    text: ePrimeOk
+                        ? (supra ? 'Supranormalne wypełnianie lewej komory.' : 'Relaksacja mięśnia lewej komory w granicach normy dla płci i wieku.')
+                        : (crit >= 2 ? 'Nieprawidłowa relaksacja z podwyższonym ciśnieniem napełniania lewej komory.' : 'Nieprawidłowa relaksacja bez cech podwyższonego ciśnienia napełniania lewej komory.'),
+                    rows: [
+                        row("e' medialny", `${d.ePrimeMed} cm/s`, `≥${lim.med} cm/s`, d.ePrimeMed < lim.med),
+                        row("e' lateralny", `${d.ePrimeLat} cm/s`, `≥${lim.lat} cm/s`, d.ePrimeLat < lim.lat),
+                        row('E/A', c.ea ? F(c.ea, 2) : null, `<${NORM.ea}`, c.ea ? c.r.ea >= NORM.ea : undefined),
+                        row("E/e' średnie", F(c.eE, 1), `≤${NORM.eE}`, c.r.eE > NORM.eE),
+                        c.lavi == null && d.laa != null
+                            ? row('LAA (brak LAVi)', `${d.laa} cm²`, `≤${NORM.laa} cm²`, laHigh)
+                            : row('LAVi', c.lavi != null ? `${c.r.lavi} ml/m²` : null, `≤${NORM.lavi} ml/m²`, c.lavi != null ? laHigh : undefined),
+                        row('TRV', d.trv ? `${d.trv} m/s` : null, `≤${NORM.trv} m/s`, d.trv ? d.trv > NORM.trv : undefined)
+                    ],
+                    note: ePrimeOk
+                        ? `e' w normie dla wieku ${lim.label} i płci ${c.sex} → rozstrzyga E/A (≥${NORM.ea} = wypełnianie supranormalne).`
+                        : `e' obniżone dla wieku ${lim.label} i płci ${c.sex} → kryteria podwyższonego ciśnienia napełniania: ${crit}/3 (E/e' >${NORM.eE}, LAVi >${NORM.lavi} lub LAA >${NORM.laa}, TRV >${NORM.trv}); ≥2 = podwyższone.`
+                });
+            }
+
+            // 5. Zastawki – przy BAV osobne zdanie „Dwupłatkowa zastawka aortalna bez cech wady / z …” (klasyfikacja tylko w opisie AV)
+            // TODO: rozbudować razem ze stopniowaniem stenozy i niedomykalności aortalnej
+            if (has('ar', 'mr', 'tr', 'avVmax')) {
+                const bav = d.avType === 'bicuspid';
+                const sev = g => g === '1/4' ? 'mała' : 'umiarkowana';
+                const hasAR = significant(d.ar), hasAS = d.avVmax >= NORM.asVmax;
+                // wada AV: [mianownik, narzędnik]
+                const av = hasAR && hasAS && d.ar === '1/4' ? ['łagodna złożona wada', 'łagodną złożoną wadą']
+                    : hasAS ? ['łagodna stenoza', 'łagodną stenozą']
+                    : hasAR ? [`${sev(d.ar)} niedomykalność`, `${d.ar === '1/4' ? 'małą' : 'umiarkowaną'} niedomykalnością`]
+                    : null;
+                const valves = [];
+                if (av && !bav) valves.push(`${av[0]} zastawki aortalnej`);
+                if (significant(d.mr)) valves.push(`${sev(d.mr)} niedomykalność zastawki mitralnej`);
+                if (significant(d.tr)) valves.push(`${sev(d.tr)} niedomykalność zastawki trójdzielnej`);
+                list.push({
+                    key: 'valves',
+                    text: [
+                        bav && `Dwupłatkowa zastawka aortalna ${av ? 'z ' + av[1] : 'bez cech wady'}.`,
+                        valves.length ? cap(listPL(valves)) + '.' : !bav && 'Bez istotnej wady zastawkowej.'
+                    ].filter(Boolean).join(' '),
+                    rows: [
+                        ...(bav ? [row('Zastawka aortalna', `dwupłatkowa${bavText() ? ' – ' + bavText() : ''}`, 'trójpłatkowa', true)] : []),
+                        row('Niedomykalność AV', GRADE[d.ar], 'brak / ślad', hasAR),
+                        row('AV Vmax', `${d.avVmax} m/s`, `<${NORM.asVmax.toFixed(1)} m/s`, hasAS),
+                        ...(d.avGradMean ? [row('AV PGmean', `${d.avGradMean} mmHg`)] : []),
+                        row('Niedomykalność MV', GRADE[d.mr], 'brak / ślad', significant(d.mr)),
+                        row('Niedomykalność TV', GRADE[d.tr], 'brak / ślad', significant(d.tr))
+                    ],
+                    note: bav ? 'Typ BAV wg nomenklatury ESC 2024 (ryc. 43; Michelena i wsp. 2021) – podany w opisie zastawki aortalnej.' : ''
+                });
+            }
+
+            // 6. Osierdzie
+            list.push({ key: 'peri', text: 'Osierdzie bez zmian.', rows: [], note: 'Formularz nie zawiera pól dotyczących osierdzia – zdanie stałe.' });
+
+            const aoTail = [];   // drugi akapit: fenotyp, zalecenia ESC, metoda pomiaru – na końcu wniosków
+            // 7. Aorta – z-score wg Campens 2014 (nomogram w suplemencie ESC 2024), poszerzenie: z > 2 (ESC 2024)
+            const A = c.aorta;
+            const archLim = d.arch != null && c.sex ? NORM.arch[c.sex] : null;   // łuk: próg bezwzględny, wymaga płci
+            if (A.aa || A.sov || archLim) {
+                const zf = z => F(z, PREC.z);
+                const zs = k => `z-score = ${zf(A[k].z)}`;
+                const dil = k => !!A[k] && A[k].zR > NORM.aoZ;   // ocena na z-score zaokrąglonym (jak w opisie)
+                const archDil = archLim != null && d.arch > archLim;
+                const anyDil = dil('aa') || dil('sov');
+                const absLim = NORM.aoAbs[c.sex];
+                const dmax = Math.max(A.aa?.d ?? 0, A.sov?.d ?? 0);
+                const obese = c.r.bmi != null && c.r.bmi >= 30;
+                // z-score w normie, ale wymiar ≥40 mm (K ≥36 mm): norma tylko względem budowy ciała – próg ESC i tak obowiązuje
+                const relNote = !anyDil && dmax >= absLim ? ' względem płci, wieku i BSA' : '';
+                // Korzeń w normie wg BSA, ale poszerzony wg wzrostu → sformułowanie zastrzeżone, szczegóły w „dlaczego?”
+                // tylko przy otyłości (ESC 2024: korekta do BSA może zaniżać ocenę u osób z nadwagą)
+                const htShown = obese && A.sov?.zH != null;
+                const sovHt = htShown && !dil('sov') && A.sov.zHR > NORM.aoZ;
+
+                // Zdanie składane z poziomów: korzeń (SoV), aorta wstępująca, łuk (wymiar w mm – brak nomogramu)
+                const LV = {
+                    sov: { nom: 'korzeń aorty', gen: 'korzenia aorty', ok: 'nieposzerzony', abbr: 'SoV' },
+                    aa: { nom: 'aorta wstępująca', gen: 'aorty wstępującej', ok: 'nieposzerzona', abbr: 'Ao asc' },
+                    arch: { nom: 'łuk aorty', gen: 'łuku aorty', ok: 'nieposzerzony', abbr: 'łuk', short: 'łuk', shortGen: 'łuku' }
+                };
+                const segs = ['sov', 'aa'].filter(k => A[k]);
+                if (archLim) segs.push('arch');
+                const isDil = k => k === 'arch' ? archDil : dil(k);
+                const v = k => k === 'arch' ? `${d.arch} mm` : zs(k);
+                const nm = (k, i, f) => i && k === 'arch' ? LV.arch[f === 'gen' ? 'shortGen' : 'short'] : LV[k][f];   // „…i łuk” po innych poziomach
+                const okGroup = (ks, note) => ks.length === 1
+                    ? `${LV[ks[0]].nom} ${LV[ks[0]].ok}${note} (${v(ks[0])})`
+                    : `${listPL(ks.map((k, i) => nm(k, i, 'nom')))} nieposzerzone${note} (${ks.map(k => k === 'arch' ? `łuk ${v(k)}` : `${LV[k].abbr} ${v(k)}`).join('; ')})`;
+                const dilKs = segs.filter(isDil);
+                const okZ = segs.filter(k => k !== 'arch' && !isDil(k) && !(k === 'sov' && sovHt));
+                const okArch = segs.includes('arch') && !archDil;
+                const parts = [];
+                if (dilKs.length) parts.push(`poszerzenie ${listPL(dilKs.map((k, i) => `${nm(k, i, 'gen')} (${v(k)})`))}`);
+                if (sovHt) parts.push(`indeksowany względem BSA wymiar korzenia aorty w granicach normy (${zs('sov')})`);
+                // relNote dotyczy tylko z-score – łuk oceniany bezwzględnie, więc wtedy osobno
+                if (relNote && okZ.length && okArch) parts.push(okGroup(okZ, relNote), okGroup(['arch'], ''));
+                else if (okZ.length || okArch) parts.push(okGroup([...okZ, ...(okArch ? ['arch'] : [])], okZ.length ? relNote : ''));
+                const text = cap(parts.join(', ')) + '.';
+                const outOfRange = A.aa || A.sov ? (d.age > 85 ? ' Wiek >85 lat – poza zakresem normogramu (1–85 lat), wynik orientacyjny.' : '') : '';
+                list.push({
+                    key: 'ao',
+                    text,
+                    rows: [
+                        ...['aa', 'sov'].filter(k => A[k]).map(k =>
+                            row(LV[k].abbr + ' wg BSA', `${A[k].d} mm (z = ${zf(A[k].z)})`, `≤${Math.round(A[k].uln)} mm (z ≤ ${NORM.aoZ})`, dil(k))),
+                        ...(htShown ? [row('SoV wg wzrostu', `${A.sov.d} mm (z = ${zf(A.sov.zH)})`, `≤${Math.round(A.sov.ulnH)} mm (z ≤ ${NORM.aoZ})`, A.sov.zHR > NORM.aoZ)] : []),
+                        ...(A.aa && !A.sov ? [row('SoV', null, '—')] : []),
+                        ...(archLim ? [row('Łuk aorty', `${d.arch} mm`, `≤${archLim} mm (${c.sex}, część środkowa)`, archDil)] : []),
+                        ...(A.aa || A.sov ? [
+                            row('Płeć / wiek', `${c.sex} / ${d.age} lat`),
+                            row('BSA (DuBois)', `${F(c.bsa, 2)} m²`),
+                            row('BMI', `${F(c.bmi, 1)} kg/m²`, '<30 kg/m²', obese)
+                        ] : [row('Płeć', c.sex)])
+                    ],
+                    note: (A.aa || A.sov ? `Normy wg BSA: Campens i wsp. 2014 (nomogram w suplemencie ESC 2024), zależne od płci, wieku i BSA. Poszerzenie: z > ${NORM.aoZ} (ESC 2024).` +
+                        (htShown ? ` Otyłość (BMI ≥30): korzeń oceniony dodatkowo względem wzrostu – Devereux i wsp. 2012 (płeć, wiek, wzrost; populacja bez otyłości, ≥15 lat); w tym samym nomogramie z wg BSA = ${zf(A.sov.zDB)}, wg wzrostu = ${zf(A.sov.zH)}. Dla aorty wstępującej brak nomogramu wzrostowego.` : '') +
+                        (sovHt ? ' Rozbieżność: korzeń w normie względem BSA, ale poszerzony względem wzrostu – korekta do BSA może zaniżać ocenę u osób z nadwagą (ESC 2024).' : '') +
+                        (relNote ? ` Wymiar ≥${absLim} mm mimo z-score w normie – o kontroli decyduje bezwzględny wymiar (ESC 2024, ryc. 24).` : '') +
+                        outOfRange : '') +
+                        (archLim ? ` Łuk aorty: brak nomogramu z-score – górne granice normy wg ESC 2024 (ryc. 5): część środkowa ${NORM.arch.M} mm (M) / ${NORM.arch.K} mm (K), ` +
+                            `część proksymalna ${NORM.archProx.M} / ${NORM.archProx.K} mm. Uwaga: TTE nie pozwala dokładnie zmierzyć łuku aorty – poszerzenie wymaga potwierdzenia w CT lub CMR, ` +
+                            'a do kontroli tętniaka łuku TTE nie jest zalecane (ESC 2024, klasa III).' : ''),
+                    chart: ['aa', 'sov'].filter(k => A[k]).map(k => aortaChart(k, A[k], c, d.age, LV[k].abbr)).join('')
+                });
+
+                // Akapit 2: zalecenia ESC 2024 wg największego wymiaru (ryc. 24) i fenotyp
+                if (dmax >= absLim) {
+                    const s = [], rec = [];
+                    if (dmax >= 55) rec.push('Wymiar aorty ≥55 mm – wg ESC 2024 kryterium kwalifikacji do leczenia operacyjnego (po potwierdzeniu wymiaru w CT lub CMR).');
+                    else if (dmax >= 50) rec.push('Wymiar aorty ≥50 mm – wg ESC 2024 wskazane potwierdzenie wymiaru w CT lub CMR, ocena fenotypu i czynników ryzyka oraz konsultacja kardiochirurgiczna; kontrola co 6 miesięcy.');
+                    else if (dmax >= 45) rec.push('Wymiar aorty 45–49 mm – wg ESC 2024 wskazane potwierdzenie wymiaru w CT lub CMR oraz kontrola TTE co rok (co 6 miesięcy przy przyroście ≥3 mm/rok).');
+                    else rec.push(`Wymiar aorty ${absLim}–44 mm – wg ESC 2024 wskazane wyjściowe CT lub CMR aorty i kontrolne TTE za rok.`);
+                    let phen = null;
+                    if (A.aa && A.sov && (anyDil || dmax >= 45)) phen = A.sov.d > A.aa.d ? 'korzeniowy' : A.aa.d > A.sov.d ? 'wstępujący' : 'mieszany';
+                    if (phen) s.push(`Fenotyp ${phen} (${phen === 'korzeniowy' ? 'SoV > Ao asc' : phen === 'wstępujący' ? 'Ao asc > SoV' : 'SoV = Ao asc'}).`);
+                    else if (dmax >= 50 && dmax < 55) rec.push('Do oceny fenotypu wskazany pomiar korzenia aorty.');
+                    if (d.avType === 'bicuspid' && phen === 'korzeniowy' && dmax >= 50 && dmax < 55)
+                        rec.push('Dwupłatkowa zastawka aortalna z fenotypem korzeniowym i wymiarem ≥50 mm – wg ESC 2024 wskazanie do leczenia operacyjnego (klasa I).');
+                    if (dmax >= 50 && dmax < 55) {
+                        const rf = [d.age < 50 && 'wiek <50 lat', d.height < 169 && 'wzrost <1,69 m'].filter(Boolean);
+                        if (rf.length) rec.push(`Czynniki obniżające próg interwencji: ${rf.join(', ')}.`);
+                    }
+                    aoTail.push({
+                        key: 'aoFollow',
+                        text: [...s, ...rec].join(' '),
+                        rows: [
+                            row('Największy wymiar', `${dmax} mm`, `<${absLim} mm (${c.sex})`, true),
+                            row('Fenotyp', phen ? phen : null),
+                            row('Zastawka aortalna', d.avType === 'bicuspid' ? 'dwupłatkowa' : 'trójpłatkowa'),
+                            row('Wiek / wzrost', `${d.age} lat / ${d.height} cm`)
+                        ],
+                        note: `ESC 2024, ryc. 24: 40–44 mm (kobiety 36–44 mm) – wyjściowe CT/CMR i TTE za rok; 45–49 mm – potwierdzenie w CT/CMR, TTE co rok; ` +
+                            `50–54 mm – potwierdzenie, fenotyp i czynniki ryzyka (wiek <50 lat, wzrost <1,69 m, długość aorty wstępującej >11 cm, niekontrolowane nadciśnienie; ` +
+                            `w BAV także koarktacja i wywiad rodzinny); ≥55 mm – leczenie operacyjne. Fenotyp korzeniowy: SoV > część cewkowa; wstępujący: część cewkowa > SoV.`
+                    });
+                }
+
+                // Poszerzony łuk: wymiar z TTE orientacyjny – potwierdzenie w CT/CMR (ESC 2024)
+                if (archDil) aoTail.push({
+                    key: 'archFollow',
+                    text: 'Wymiar łuku aorty w TTE jest orientacyjny – wg ESC 2024 wskazane potwierdzenie i dalsza kontrola w CT lub CMR.' +
+                        (d.arch >= 55 ? ' Łuk aorty ≥55 mm – wg ESC 2024 przy niskim ryzyku operacyjnym należy rozważyć leczenie operacyjne (klasa IIa).' : ''),
+                    rows: [row('Łuk aorty', `${d.arch} mm`, `≤${archLim} mm (${c.sex}, część środkowa)`, true)],
+                    note: 'ESC 2024: TTE nie pozwala dokładnie zmierzyć łuku aorty i nie jest zalecane do kontroli tętniaka łuku (klasa III) – pomiar i kontrola w CT lub CMR. ' +
+                        'Kontrola jak na ryc. 24 dla 40–49 mm; przy 50–55 mm co 6 miesięcy. Izolowany, bezobjawowy tętniak łuku ≥55 mm przy niskim ryzyku – leczenie operacyjne (IIa).'
+                });
+
+                // Akapit 3: metoda pomiaru – przy poszerzeniu albo wymiarze ≥40 mm (K ≥36 mm)
+                if (anyDil || archDil || dmax >= absLim) aoTail.push({
+                    key: 'aoMethod',
+                    text: 'Pomiar aorty wykonano zalecaną metodą leading edge – leading edge w końcu rozkurczu.',
+                    rows: [],
+                    note: 'ESC 2024 (zalecenie klasy I): w echokardiografii aortę mierzy się metodą leading edge – leading edge w końcu rozkurczu. ' +
+                        'Metoda ta najlepiej zgadza się z pomiarem w CT/CMR; w skurczu aorta jest ok. 2 mm szersza.'
+                });
+            }
+
+            // 8. IVC
+            if (has('ivc') && d.ivcCollapse != null) {
+                const ivcBig = d.ivc > NORM.ivc;
+                list.push({
+                    key: 'ivc',
+                    text: `Żyła główna dolna ${ivcBig ? 'poszerzona' : 'nieposzerzona'} (${d.ivc} mm), ${d.ivcCollapse ? 'podatna' : 'niepodatna'} oddechowo.`,
+                    rows: [
+                        row('IVC', `${d.ivc} mm`, `≤${NORM.ivc} mm`, ivcBig),
+                        row('Zapadalność ≥50% na wdechu', yn(d.ivcCollapse), 'tak', !d.ivcCollapse)
+                    ]
+                });
+            }
+
+            // 9. IAS
+            if (d.iasLeak != null) list.push({
+                key: 'ias',
+                text: d.iasLeak ? 'Obecny przeciek na poziomie IAS.' : 'Nieobecny przeciek na poziomie IAS.',
+                rows: [row('Przeciek przez IAS', yn(d.iasLeak), 'nie', d.iasLeak)]
+            });
+
+            // Drugi akapit (jeśli potrzebny) – zawsze po wszystkich wnioskach
+            aoTail.forEach((x, i) => { x.para = i === 0; list.push(x); });
+
+            return { c, list };
+        }
+
+        // Siatka z-score aorty (Campens 2014) dla płci i BSA pacjenta: pas z −2…+2, linia z = +2 (ggn), z = +3
+        function aortaChart(level, a, c, age, label) {
+            const [k0, k1, k2, see] = CAMPENS[level][c.sex];
+            const x0 = age < 15 ? 1 : 15, x1 = 85;
+            const ages = Array.from({ length: x1 - x0 + 1 }, (_, i) => x0 + i);
+            const D = (x, z) => 10 ** (k0 + k1 * Math.log10(x) + k2 * c.bsa + z * see);
+            const L = Object.fromEntries([-2, 0, 2, 3].map(z => [z, ages.map(x => D(x, z))]));
+            const yMin = Math.floor(Math.min(...L[-2], a.d) / 5) * 5, yMax = Math.ceil(Math.max(...L[3], a.d) / 5) * 5;
+            const W = 300, H = 178, l = 30, r = 10, t = 16, b = 28;
+            const sx = x => l + (x - x0) / (x1 - x0) * (W - l - r);
+            const sy = y => t + (yMax - y) / (yMax - yMin) * (H - t - b);
+            const path = arr => arr.map((y, i) => `${i ? 'L' : 'M'}${sx(ages[i]).toFixed(1)},${sy(y).toFixed(1)}`).join('');
+            const band = path(L[-2]) + L[2].slice().reverse().map((y, i) => `L${sx(ages[ages.length - 1 - i]).toFixed(1)},${sy(y).toFixed(1)}`).join('') + 'Z';
+            const yTicks = []; for (let y = yMin; y <= yMax; y += 5) yTicks.push(y);
+            const xTicks = []; for (let x = Math.ceil(x0 / 10) * 10; x <= x1; x += 10) xTicks.push(x);
+            const px = sx(Math.min(Math.max(age, x0), x1)), py = sy(a.d), bad = a.zR > NORM.aoZ;
+            return `<div class="z-chart">
+                <h4>${fmt(`${label} – siatka z-score (${c.sex}, BSA ${F(c.bsa, 2)} m²)`)}</h4>
+                <svg viewBox="0 0 ${W} ${H}">
+                    ${yTicks.map(y => `<line x1="${l}" x2="${W - r}" y1="${sy(y)}" y2="${sy(y)}" stroke="#eef0f3"/><text x="${l - 4}" y="${sy(y) + 3}" font-size="8" text-anchor="end" fill="#9ca3af">${y}</text>`).join('')}
+                    ${xTicks.map(x => `<text x="${sx(x)}" y="${H - 16}" font-size="8" text-anchor="middle" fill="#9ca3af">${x}</text>`).join('')}
+                    <path d="${band}" fill="#10b981" opacity=".12"/>
+                    <path d="${path(L[0])}" fill="none" stroke="#9ca3af" stroke-width="1.2"/>
+                    <path d="${path(L[2])}" fill="none" stroke="#ef4444" stroke-width="1.4" stroke-dasharray="5 3"/>
+                    <path d="${path(L[3])}" fill="none" stroke="#ef4444" stroke-width="1" stroke-dasharray="1.5 2.5" opacity=".7"/>
+                    <circle cx="${px}" cy="${py}" r="4.5" fill="${bad ? '#ef4444' : '#0066cc'}" stroke="white" stroke-width="1.5"/>
+                    <text x="${px + (px > W - 70 ? -8 : 8)}" y="${py - 7}" font-size="9" font-weight="700" text-anchor="${px > W - 70 ? 'end' : 'start'}" fill="${bad ? '#ef4444' : '#0066cc'}">${fmt(`${a.d} mm, z = ${F(a.z, 1)}`)}</text>
+                    <text x="${W - r}" y="${H - 3}" font-size="7.5" text-anchor="end" fill="#9ca3af">wiek [lata]</text>
+                    <text x="${l - 4}" y="8" font-size="7.5" text-anchor="end" fill="#9ca3af">mm</text>
+                </svg>
+                <div class="z-legend"><span><i style="background:rgba(16,185,129,.25)"></i>z −2…+2</span><span><i class="dash" style="border-color:#ef4444"></i>z = +2 (ggn)</span><span><i class="dot" style="border-color:#ef4444"></i>z = +3</span><span><i style="background:#9ca3af;height:2px"></i>średnia</span></div>
+            </div>`;
+        }
+
+        // ================= Krok 8: Opis =================
+        function generateDescription() {
+            STEP_LABELS.forEach((_, i) => saveStep(i + 1));       // także kroki pominięte przy przeskakiwaniu
+            const d = studyData;
+            const built = buildConclusions(), c = built.c;
+            conclusions = built.list;
+            const join = (parts, sep) => parts.filter(Boolean).join(sep);
+            const val = (label, key, unit) => d[key] != null ? `${label} ${d[key]}${unit === '%' ? '' : ' '}${unit}` : '';   // spacja przed jednostką (bez niej tylko %)
+
+            const texts = {
+                wymiary: join([`${RHYTHM[d.rhythm] || RHYTHM.sinus}.`, join([
+                    val('RV', 'rv', 'mm'), val('IVS', 'ivs', 'mm'), val('LVEDD', 'lvedd', 'mm'), val('PWd', 'pwd', 'mm'),
+                    val('Ao asc', 'ao', 'mm'), val('SoV', 'sov', 'mm'), val('Łuk aorty', 'arch', 'mm'), val('LA', 'la', 'mm'), val('EF', 'lvef', '%')
+                ], '; ')], ' '),
+                mv: join([
+                    join([d.mvMorphology && MORPH[d.mvMorphology], d.mr && `niedomykalność ${regurg(d.mr)}`,
+                        val('E', 'eWave', 'cm/s'), val('A', 'aWave', 'cm/s'), c.ea && `E/A ${F(c.ea, 2)}`], ', '),
+                    join([val("e'med", 'ePrimeMed', 'cm/s'), val("e'lat", 'ePrimeLat', 'cm/s'), c.eE != null && `E/e'mean ${F(c.eE, 1)}`], '; ')
+                ], ', '),
+                av: join([
+                    d.avType === 'bicuspid' ? 'Dwupłatkowa' + (bavText() ? ` (${bavText()})` : '') : 'Trójpłatkowa',
+                    d.avMorphology && low(MORPH[d.avMorphology]),
+                    d.ar && `niedomykalność ${regurg(d.ar)}`,
+                    val('Vmax', 'avVmax', 'm/s'), val('PGmax', 'avGradMax', 'mmHg'), val('PGmean', 'avGradMean', 'mmHg')
+                ], ', '),
+                tv: join([
+                    d.tvMorphology && MORPH[d.tvMorphology], d.tr && `niedomykalność ${regurg(d.tr)}`,
+                    d.trv && `TRV ${d.trv} m/s, TRPG ${c.trpg} mmHg`, val('TAPSE', 'tapse', 'mm')
+                ], ', '),
+                pa: join([
+                    d.paWidth != null && `szerokość ${d.paWidth} mm;`,
+                    join([d.pr && `niedomykalność ${regurg(d.pr)}`, val('AcT', 'act', 'ms'), d.pda != null && `PDA ${d.pda ? '(+)' : '(-)'}`], ', ')
+                ], ' ')
+            };
+            Object.entries(texts).forEach(([k, t]) => $(`${k}-text`).textContent = fmt(t));
+
+            $('wnioski-text').innerHTML = conclusions.map((w, i) =>
+                (i ? (w.para ? '\n\n' : ' ') : '') + `<span class="wn" onclick="showWhy(${i})">${fmt(w.text)}</span>`).join('');
+            openWhy = -1;
+            $('why-box').hidden = true;
+
+            // Ostrzeżenie o krokach z brakami – z linkami do tych kroków
+            const bad = [1, 2, 3, 4, 5, 6, 7].filter(n => !stepValid(n));
+            $('opis-warn').hidden = !bad.length;
+            $('opis-warn').innerHTML = bad.length
+                ? `⚠️ Nie uzupełniono wymaganych pól w krokach: ${bad.map(n => `<button type="button" onclick="requestStep(${n})">${n} (${STEP_LABELS[n - 1]})</button>`).join(', ')}. Elementy, których nie da się wyliczyć, pominięto w opisie.`
+                : '';
+        }
+
+        function showWhy(i) {
+            const box = $('why-box');
+            const closing = openWhy === i;
+            document.querySelectorAll('.wn').forEach((s, j) => s.classList.toggle('active', j === i && !closing));
+            if (closing) { box.hidden = true; openWhy = -1; return; }
+            openWhy = i;
+            const w = conclusions[i];
+            const cell = r => r.v == null ? ['na', 'nie podano'] : r.bad ? ['bad', r.v + ' ✗'] : r.bad === false ? ['ok', r.v + ' ✓'] : ['', r.v];
+            box.innerHTML = `<div class="why-title">Dlaczego: ${fmt(w.text)}</div>` +
+                (w.rows.length ? `<table class="why-table"><tr><th>Parametr</th><th>Wartość</th><th>Norma</th></tr>` +
+                    w.rows.map(r => { const [cls, v] = cell(r); return `<tr><td>${fmt(r.p)}</td><td class="${cls}">${fmt(v)}</td><td>${fmt(r.n)}</td></tr>`; }).join('') +
+                    `</table>` : '') +
+                (w.note ? `<div class="why-note">${fmt(w.note)}</div>` : '') + (w.chart || '');   // wykres SVG bez fmt() – zawiera współrzędne
+            box.hidden = false;
+        }
+
+        // ================= Kopiowanie =================
+        // Dymek z komunikatem na kilka sekund
+        let toastTimer = null;
+        function toast(msg, ms = 2200) {
+            let el = $('toast');
+            if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status'); document.body.append(el); }
+            el.textContent = msg;
+            el.hidden = false;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.hidden = true, ms);
+        }
+
+        // Kopiowanie przez ukryte pole tekstowe – synchronicznie, w obrębie kliknięcia. Na iOS zaznaczenie wymaga zakresu
+        // (Range) i setSelectionRange – samo select() nie działa; font 16 px zapobiega powiększaniu strony.
+        function legacyCopy(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;font-size:16px';
+            document.body.append(ta);
+            const iOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            if (iOS) {
+                ta.contentEditable = 'true';
+                ta.readOnly = false;
+                const range = document.createRange();
+                range.selectNodeContents(ta);
+                const sel = getSelection();
+                sel.removeAllRanges();
+                sel.addRange(range);
+                ta.setSelectionRange(0, text.length);
+            } else ta.select();
+            // zdarzenie „copy” wpisuje tekst wprost – niezależnie od tego, jak przeglądarka zaznaczyła pole
+            const onCopy = e => { e.clipboardData?.setData('text/plain', text); e.preventDefault(); };
+            document.addEventListener('copy', onCopy);
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { }
+            document.removeEventListener('copy', onCopy);
+            ta.remove();
+            getSelection()?.removeAllRanges();
+            return ok;
+        }
+
+        // Ostatnia deska ratunku: tekst w oknie, zaznaczony – użytkownik kopiuje ręcznie (przytrzymanie → Kopiuj)
+        function manualCopy(text) {
+            showInfo(`<h3>Skopiuj ręcznie</h3><p>Ta przeglądarka nie pozwala aplikacji zapisać schowka. Tekst jest zaznaczony – przytrzymaj go i wybierz „Kopiuj”.</p>
+                <textarea class="copy-area" id="copy-area" readonly></textarea>`);
+            const ta = $('copy-area');
+            ta.value = text;
+            ta.focus();
+            ta.setSelectionRange(0, text.length);
+        }
+
+        // Kolejność: kopiowanie synchroniczne (działa w podglądach plików i na iOS), potem Clipboard API (wymaga https), potem ręcznie
+        function copyText(text, msg = '✅ Skopiowano do schowka') {
+            if (!text) return toast('❌ Brak tekstu do skopiowania');
+            if (legacyCopy(text)) return toast(msg);
+            if (navigator.clipboard?.writeText && window.isSecureContext)
+                return navigator.clipboard.writeText(text).then(() => toast(msg), () => manualCopy(text));
+            manualCopy(text);
+        }
+
+        const copySection = k => copyText($(`${k}-text`).textContent);
+        const copyAllDescription = () => copyText(
+            OPIS.map(([k, t]) => { const x = $(`${k}-text`).textContent; return x ? `${t}\n${x}` : ''; }).filter(Boolean).join('\n\n'),
+            '✅ Cały opis skopiowany do schowka');
+
+        init();
+    </script>
+</body>
+</html>
