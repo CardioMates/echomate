@@ -337,6 +337,12 @@
         .label-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
         .label-row label { margin: 0; }
         .pill-btn { height: 1.6em; padding: 0 10px; flex-shrink: 0; border: 1.5px dashed var(--primary); background: white; color: var(--primary); border-radius: 999px; font: 600 0.78rem 'Inter', sans-serif; cursor: pointer; line-height: 1; }
+        .check-btn { display: flex; align-items: center; gap: 10px; width: 100%; margin: -4px 0 16px; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; background: white; font: 500 0.88rem 'Inter', sans-serif; color: var(--text); text-align: left; cursor: pointer; }
+        .check-btn .check-box { width: 18px; height: 18px; flex-shrink: 0; border: 2px solid var(--border); border-radius: 4px; }
+        .check-btn.selected { border-color: var(--primary); }
+        .check-btn.selected .check-box { background: var(--primary); border-color: var(--primary); box-shadow: inset 0 0 0 2px white; }
+        .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 16px; }
+        .pill-row:not(:has(> :not([hidden]))) { display: none; }
         .pill-btn.on { border-style: solid; background: var(--primary); color: white; }
         .input-row { display: flex; align-items: center; gap: 8px; }
         .input-row .input-wrapper { flex: 1; }
@@ -451,6 +457,7 @@
                 <label for="rhythm">Rytm</label>
                 <select id="rhythm" onchange="updateRhythm()">
                     <option value="sinus" selected>Zatokowy</option>
+                    <option value="tachy">Tachykardia zatokowa (&gt;100/min)</option>
                     <option value="af">AF</option>
                     <option value="vpace">Stymulacja komorowa</option>
                     <option value="lbbb">LBBB</option>
@@ -468,8 +475,8 @@
             <h2 class="card-title">PLAX (Parasternal Long Axis)</h2>
 
             <div class="input-group">
-                <label for="rv">RV (prawa komora)</label>
-                <div class="input-wrapper"><input type="number" id="rv" placeholder="np. 26"><span class="unit">mm</span></div>
+                <label for="rv">RVOT PLAX (droga odpływu RV)</label>
+                <div class="input-wrapper"><input type="number" id="rv" placeholder="np. 28"><span class="unit">mm</span></div>
             </div>
             <div class="input-group">
                 <label for="ivs">IVS (przegroda międzykomorowa)</label>
@@ -487,8 +494,8 @@
             <div class="input-group">
                 <div class="label-row">
                     <label for="ao">Aorta wstępująca</label>
-                    <button type="button" class="pill-btn" id="sov-add" onclick="setAoLevel('sov', true); $('sov').focus()">+ SoV</button>
-                    <button type="button" class="pill-btn" id="stj-add" onclick="setAoLevel('stj', true); $('stj').focus()">+ STJ</button>
+                    <button type="button" class="pill-btn" id="sov-add" onclick="setPill('sov', true); $('sov').focus()">+ SoV</button>
+                    <button type="button" class="pill-btn" id="stj-add" onclick="setPill('stj', true); $('stj').focus()">+ STJ</button>
                 </div>
                 <div class="input-row">
                     <div class="input-wrapper"><input type="number" id="ao" placeholder="np. 34"><span class="unit">mm</span></div>
@@ -498,7 +505,7 @@
             <div class="input-group" id="sov-group" hidden>
                 <div class="label-row">
                     <label for="sov">Korzeń aorty (zatoki Valsalvy, SoV)</label>
-                    <button type="button" class="pill-btn on" onclick="setAoLevel('sov', false)" title="Usuń pomiar korzenia aorty">✕ SoV</button>
+                    <button type="button" class="pill-btn on" onclick="setPill('sov', false)" title="Usuń pomiar korzenia aorty">✕ SoV</button>
                 </div>
                 <div class="input-row">
                     <div class="input-wrapper"><input type="number" id="sov" placeholder="np. 35"><span class="unit">mm</span></div>
@@ -508,7 +515,7 @@
             <div class="input-group" id="stj-group" hidden>
                 <div class="label-row">
                     <label for="stj">Połączenie zatokowo-cewkowe (STJ)</label>
-                    <button type="button" class="pill-btn on" onclick="setAoLevel('stj', false)" title="Usuń pomiar STJ">✕ STJ</button>
+                    <button type="button" class="pill-btn on" onclick="setPill('stj', false)" title="Usuń pomiar STJ">✕ STJ</button>
                 </div>
                 <div class="input-row">
                     <div class="input-wrapper"><input type="number" id="stj" placeholder="np. 30"><span class="unit">mm</span></div>
@@ -516,7 +523,7 @@
                 </div>
             </div>
             <div class="input-group">
-                <label for="la">LA (lewy przedsionek, AP)</label>
+                <label for="la">LA (lewy przedsionek, wymiar przednio-tylny)</label>
                 <div class="input-wrapper"><input type="number" id="la" placeholder="np. 38"><span class="unit">mm</span></div>
             </div>
 
@@ -560,30 +567,99 @@
                         <label for="trv">TRV (opcjonalne)</label>
                         <div class="input-wrapper"><input type="number" step="0.1" id="trv" placeholder="np. 2.5"><span class="unit">m/s</span></div>
                     </div>
+                </div></div>
+            </div>
+
+            <div class="accordion-section" id="section-rv">
+                <div class="accordion-header" onclick="toggleAccordion('rv')">
+                    <div class="accordion-title"><span>🫀</span><span>Prawa komora</span></div>
+                    <span class="accordion-icon">▼</span>
+                </div>
+                <div class="accordion-content"><div class="accordion-body">
                     <div class="input-group">
-                        <label for="tapse">TAPSE</label>
+                        <div class="label-row">
+                            <label for="rv-base">RV podstawny <small id="rv-base-req">(opcjonalne)</small></label>
+                        </div>
+                        <div class="input-row">
+                            <div class="input-wrapper"><input type="number" id="rv-base" placeholder="np. 36"><span class="unit">mm</span></div>
+                            <button type="button" class="help-btn" onclick="showRvBaseHelp()" title="Jak mierzyć wymiar podstawny RV?">?</button>
+                        </div>
+                    </div>
+                    <div class="pill-row">
+                        <button type="button" class="pill-btn" id="rv-lv-add" onclick="setPill('rv-lv', true)">+ RV/LV</button>
+                        <button type="button" class="pill-btn" id="rv-area-add" onclick="setPill('rv-area', true); $('rv-eda').focus()">+ pola RV</button>
+                    </div>
+                    <div class="input-group" id="rv-lv-group" data-key="rvLv" hidden>
+                        <div class="label-row">
+                            <label>RV/LV (A4Ch) <small id="rv-lv-req"></small></label>
+                            <button type="button" class="pill-btn on" id="rv-lv-del" onclick="setPill('rv-lv', false)" title="Usuń ocenę RV/LV">✕ RV/LV</button>
+                        </div>
+                        <div class="input-row">
+                            <div class="choice-buttons three" id="rv-lv">
+                                <button type="button" class="choice-btn" onclick="choose(this, 'rvLv', 'lt')">RV &lt; ⅔ LV<small>prawidłowo</small></button>
+                                <button type="button" class="choice-btn" onclick="choose(this, 'rvLv', 'mid')">RV ≥ ⅔ LV<small>ale &lt; LV</small></button>
+                                <button type="button" class="choice-btn" onclick="choose(this, 'rvLv', 'ge')">RV ≥ LV<small>RV/LV ≥1</small></button>
+                            </div>
+                            <button type="button" class="help-btn" onclick="showRvLvHelp()" title="Jak oceniać RV/LV?">?</button>
+                        </div>
+                    </div>
+                    <div id="rv-area-group" hidden>
+                        <div class="input-group">
+                            <div class="label-row">
+                                <label for="rv-eda">RV EDA (pole końcoworozkurczowe) <small id="rv-eda-req"></small></label>
+                                <button type="button" class="pill-btn on" id="rv-area-del" onclick="setPill('rv-area', false)" title="Usuń pola RV">✕ pola</button>
+                            </div>
+                            <div class="input-row">
+                                <div class="input-wrapper"><input type="number" step="0.1" id="rv-eda" placeholder="np. 18"><span class="unit">cm²</span></div>
+                                <button type="button" class="help-btn" onclick="showRvAreaHelp()" title="Jak mierzyć pola RV?">?</button>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label for="rv-esa">RV ESA (pole końcowoskurczowe) <small id="rv-esa-req"></small></label>
+                            <div class="input-wrapper"><input type="number" step="0.1" id="rv-esa" placeholder="np. 9"><span class="unit">cm²</span></div>
+                        </div>
+                        <div class="calc-box" id="calc-rv" hidden></div>
+                        <button type="button" class="check-btn" id="rv-postop" onclick="setPostop(!studyData.postop)" hidden><span class="check-box"></span>Stan po otwarciu worka osierdziowego (kardiochirurgia)</button>
+                    </div>
+                    <div class="input-group">
+                        <div class="label-row">
+                            <label for="tapse">TAPSE</label>
+                            <button type="button" class="pill-btn" id="s-prime-add" onclick="setPill('s-prime', true); $('s-prime').focus()">+ TDI S'</button>
+                        </div>
                         <div class="input-wrapper"><input type="number" id="tapse" placeholder="np. 20"><span class="unit">mm</span></div>
+                    </div>
+                    <div class="input-group" id="s-prime-group" hidden>
+                        <div class="label-row">
+                            <label for="s-prime">TDI S' <small id="s-prime-req"></small></label>
+                            <button type="button" class="pill-btn on" id="s-prime-del" onclick="setPill('s-prime', false)" title="Usuń S'">✕ S'</button>
+                        </div>
+                        <div class="input-wrapper"><input type="number" step="0.1" id="s-prime" placeholder="np. 12"><span class="unit">cm/s</span></div>
                     </div>
                 </div></div>
             </div>
 
-            <div class="accordion-section" id="section-ra-rv">
-                <div class="accordion-header" onclick="toggleAccordion('ra-rv')">
-                    <div class="accordion-title"><span>🫁</span><span>Prawy przedsionek i prawa komora</span><small>(opcjonalne)</small></div>
+            <div class="accordion-section" id="section-ra">
+                <div class="accordion-header" onclick="toggleAccordion('ra')">
+                    <div class="accordion-title"><span>🫁</span><span>Prawy przedsionek</span></div>
                     <span class="accordion-icon">▼</span>
                 </div>
                 <div class="accordion-content"><div class="accordion-body">
-                    <div class="optional" data-label="RAA">
-                        <div class="input-group">
-                            <label for="raa">RAA (Right Atrial Area)</label>
-                            <div class="input-wrapper"><input type="number" step="0.1" id="raa" placeholder="np. 18"><span class="unit">cm²</span></div>
+                    <div class="input-group">
+                        <div class="label-row">
+                            <label for="raa">Pole RA (RAA)</label>
+                            <button type="button" class="pill-btn" id="rav-add" onclick="setPill('rav', true); $('rav').focus()">+ objętość RA</button>
+                        </div>
+                        <div class="input-row">
+                            <div class="input-wrapper"><input type="number" step="0.1" id="raa" placeholder="np. 15"><span class="unit">cm²</span></div>
+                            <button type="button" class="help-btn" onclick="showRaHelp()" title="Jak mierzyć prawy przedsionek?">?</button>
                         </div>
                     </div>
-                    <div class="optional" data-label="RVIT">
-                        <div class="input-group">
-                            <label for="rvit">RVIT (Right Ventricular Inflow Tract)</label>
-                            <div class="input-wrapper"><input type="number" id="rvit" placeholder="np. 30"><span class="unit">mm</span></div>
+                    <div class="input-group" id="rav-group" hidden>
+                        <div class="label-row">
+                            <label for="rav">Objętość RA (metoda dysków, jedna płaszczyzna) <small>– ✕, jeśli niemierzalna</small></label>
+                            <button type="button" class="pill-btn on" onclick="setPill('rav', false)" title="Usuń objętość RA">✕ RAV</button>
                         </div>
+                        <div class="input-wrapper"><input type="number" id="rav" placeholder="np. 40"><span class="unit">ml</span></div>
                     </div>
                 </div></div>
             </div>
@@ -658,22 +734,52 @@
                 </div></div>
             </div>
 
-            <div class="accordion-section" id="section-la-lv">
-                <div class="accordion-header" onclick="toggleAccordion('la-lv')">
-                    <div class="accordion-title"><span>❤️</span><span>Lewy przedsionek i lewa komora</span></div>
+            <div class="accordion-section" id="section-la">
+                <div class="accordion-header" onclick="toggleAccordion('la')">
+                    <div class="accordion-title"><span>❤️</span><span>Lewy przedsionek</span></div>
                     <span class="accordion-icon">▼</span>
                 </div>
                 <div class="accordion-content"><div class="accordion-body">
-                    <div class="optional" data-label="LAA">
-                        <div class="input-group">
-                            <label for="laa">LAA (Left Atrial Area)</label>
-                            <div class="input-wrapper"><input type="number" step="0.1" id="laa" placeholder="np. 20"><span class="unit">cm²</span></div>
+                    <div class="pill-row">
+                        <button type="button" class="pill-btn" id="lav-add" onclick="setPill('lav', true); $('lav').focus()">+ objętość LA</button>
+                        <button type="button" class="pill-btn" id="lars-add" onclick="setPill('lars', true); $('lars').focus()">+ LA strain (LARS)</button>
+                        <button type="button" class="pill-btn" id="la-ell-add" onclick="setPill('la-ell', true); $('la-long').focus()" hidden>+ elipsoida</button>
+                    </div>
+                    <div class="input-group" id="lav-group" hidden>
+                        <div class="label-row">
+                            <label for="lav">Objętość LA (biplane, metoda dysków) <small id="lav-req">– ✕, jeśli niemierzalna</small></label>
+                            <button type="button" class="pill-btn on" id="lav-del" onclick="setPill('lav', false)" title="Usuń objętość LA">✕ LAV</button>
+                        </div>
+                        <div class="input-row">
+                            <div class="input-wrapper"><input type="number" id="lav" placeholder="np. 50"><span class="unit">ml</span></div>
+                            <button type="button" class="help-btn" onclick="showLaHelp()" title="Jak mierzyć objętość LA?">?</button>
                         </div>
                     </div>
-                    <div class="optional" data-label="LAV">
+                    <div id="la-ell-group" hidden>
                         <div class="input-group">
-                            <label for="lav">LAV (Left Atrial Volume)</label>
-                            <div class="input-wrapper"><input type="number" id="lav" placeholder="np. 60"><span class="unit">ml</span></div>
+                            <div class="label-row">
+                                <label for="la-long">LA – wymiar długi (A4Ch)</label>
+                                <button type="button" class="pill-btn on" id="la-ell-del" onclick="setPill('la-ell', false)" title="Usuń pomiar metodą elipsoidy">✕ elipsoida</button>
+                            </div>
+                            <div class="input-row">
+                                <div class="input-wrapper"><input type="number" id="la-long" placeholder="np. 55"><span class="unit">mm</span></div>
+                                <button type="button" class="help-btn" onclick="showLaEllHelp()" title="Objętość LA metodą elipsoidy">?</button>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label for="la-trans">LA – wymiar poprzeczny (A4Ch)</label>
+                            <div class="input-wrapper"><input type="number" id="la-trans" placeholder="np. 40"><span class="unit">mm</span></div>
+                        </div>
+                        <div class="calc-box" id="calc-la-ell" hidden></div>
+                    </div>
+                    <div class="input-group" id="lars-group" hidden>
+                        <div class="label-row">
+                            <label for="lars">LA strain – faza zbiornikowa (LARS)</label>
+                            <button type="button" class="pill-btn on" id="lars-del" onclick="setPill('lars', false)" title="Usuń LA strain">✕ LARS</button>
+                        </div>
+                        <div class="input-row">
+                            <div class="input-wrapper"><input type="number" id="lars" placeholder="np. 30"><span class="unit">%</span></div>
+                            <button type="button" class="help-btn" onclick="showLarsHelp()" title="Jak mierzyć LA strain?">?</button>
                         </div>
                     </div>
                 </div></div>
@@ -783,6 +889,7 @@
                     <button type="button" class="choice-btn" onclick="choose(this, 'ivcCollapse', true)">Tak</button>
                 </div>
             </div>
+            <div class="calc-box" id="calc-rap" hidden></div>
             <div class="input-group">
                 <label>Obecny przeciek przez IAS</label>
                 <div class="choice-buttons">
@@ -873,20 +980,26 @@
             <label for="act">AcT (Acceleration Time)</label>
             <div class="input-wrapper"><input type="number" id="act" placeholder="np. 120"><span class="unit">ms</span></div>
         </div>
-        <div class="optional" data-label="szerokość pnia płucnego">
-            <div class="input-group">
-                <label for="pa-width">Szerokość pnia płucnego</label>
-                <div class="input-wrapper"><input type="number" id="pa-width" placeholder="np. 25"><span class="unit">mm</span></div>
+        <div class="pill-row">
+            <button type="button" class="pill-btn" id="rvot-dist-add" onclick="setPill('rvot-dist', true); $('rvot-dist').focus()">+ RVOT dystalny</button>
+            <button type="button" class="pill-btn" id="pa-width-add" onclick="setPill('pa-width', true); $('pa-width').focus()">+ szerokość pnia płucnego</button>
+        </div>
+        <div class="input-group" id="rvot-dist-group" hidden>
+            <div class="label-row">
+                <label for="rvot-dist">RVOT dystalny</label>
+                <button type="button" class="pill-btn on" onclick="setPill('rvot-dist', false)" title="Usuń pomiar RVOT dystalnego">✕ RVOT</button>
+            </div>
+            <div class="input-row">
+                <div class="input-wrapper"><input type="number" id="rvot-dist" placeholder="np. 24"><span class="unit">mm</span></div>
+                <button type="button" class="help-btn" onclick="showRvotHelp()" title="Jak mierzyć RVOT dystalny?">?</button>
             </div>
         </div>
-        <div class="optional" data-label="ocenę PDA" data-key="pda">
-            <div class="input-group">
-                <label>PDA (Patent Ductus Arteriosus)</label>
-                <div class="choice-buttons">
-                    <button type="button" class="choice-btn" onclick="choose(this, 'pda', true)">Tak</button>
-                    <button type="button" class="choice-btn" onclick="choose(this, 'pda', false)">Nie</button>
-                </div>
+        <div class="input-group" id="pa-width-group" hidden>
+            <div class="label-row">
+                <label for="pa-width">Szerokość pnia płucnego</label>
+                <button type="button" class="pill-btn on" id="pa-width-del" onclick="setPill('pa-width', false)" title="Usuń pomiar pnia płucnego">✕ pień</button>
             </div>
+            <div class="input-wrapper"><input type="number" id="pa-width" placeholder="np. 22"><span class="unit">mm</span></div>
         </div>
     </template>
 
@@ -941,7 +1054,7 @@
             { key: 'sup', label: 'X²', desc: 'Indeks górny w jednostkach (m², cm²). Wyłączony: m2, cm2 – zapis akceptowany przez Clininet.' }
         ];
         const SETTINGS = { sup: false };
-        const APP_VERSION = '25';     // widoczna w panelu ⚙ – pozwala sprawdzić, czy telefon ma aktualną wersję
+        const APP_VERSION = '35';     // widoczna w panelu ⚙ – pozwala sprawdzić, czy telefon ma aktualną wersję
         // Tekst opisu: przecinek dziesiętny; potęgi z indeksem górnym albo bez (wg ustawienia X²)
         // Potęga ułamkowa zapisywana w kodzie jako „^2.7”: X² włączony → ²·⁷; wyłączony → „m2,7” w jednostce, „^2,7” w tekście
         const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
@@ -978,6 +1091,7 @@
         const GRADE = { 'none': 'brak', 'trace': 'ślad', '1/4': '1/4', '2/4': '2/4', '3/4': '3/4', '4/4': '4/4' };
         const RHYTHM = {
             'sinus': 'Rytm zatokowy',
+            'tachy': 'Tachykardia zatokowa',
             'af': 'Migotanie przedsionków',
             'vpace': 'Rytm ze stymulacji komorowej',
             'lbbb': 'Rytm zatokowy, LBBB',
@@ -1014,7 +1128,24 @@
 
         // ================= Normy – jedno źródło dla opisu, „dlaczego?” i wyników =================
         const NORM = {
-            raa: 17, laa: 21, lavi: 34, rvit: 41,
+            // Lewy przedsionek – CQ 2015 (tab. 4, suplement tab. 9); progi przyjęte w konsensusie EACVI/EHRA 2025
+            lavi: [34, 41, 48],           // LAVi biplane [ml/m²]: norma ≤34, łagodne 35–41, umiarkowane 42–48, znaczne ≥49 (CQ: >48)
+            laAp: { M: 40, K: 38 },       // wymiar AP w PLAX [mm] – tylko przesiew (> próg → objętość LA wymagana), bez wniosku i bez indeksu
+            laEllH: { M: 18.5, K: 16.5 }, // LAV metodą elipsoidy / wzrost² [ml/m²] – ESC 2024 (Kuznetsova 2016); tylko BMI ≥30, bez stopni
+            // Prawy przedsionek – ASE 2025: pole <19 cm², RAVi (MOD) <30 ml/m²; [norma ≤, łagodne ≤, umiarkowane ≤]
+            raa: [18, 22, 24],            // RA pole [cm²]: norma ≤18, łagodne 19–22, umiarkowane 23–24, znaczne ≥25
+            ravi: [29, 36, 41],           // RAVi [ml/m²]: norma ≤29, łagodne 30–36, umiarkowane 37–41, znaczne ≥42
+            // Prawa komora – ASE 2025 (prawe serce), tab. 1; progi w cm z „<” przeliczone na pełne mm (górna granica normy włącznie)
+            rvotPlax: 32,                 // RVOT PLAX – pomiar przesiewowy (≥33 mm → zmierz RV podstawny), bez wniosku
+            rvotDist: 28,                 // RVOT dystalny (PSAX) – przesiew (≥29 mm → zmierz pień płucny), bez wniosku
+            rvBase: [40, 44, 49],         // RV podstawny [mm]: norma ≤40, łagodne ≤44, umiarkowane ≤49, znaczne ≥50
+            rvBaseI: [23, 26, 29],        // RV podstawny/BSA [mm/m²]: <2,4 / ≤2,6 / ≤2,9 cm/m²
+            pa: [25, 30, 35],             // pień płucny [mm] – ASE 2025: norma ≤25, łagodne ≤30, umiarkowane ≤35, znaczne ≥36; ESC/ERS 2022: >25 mm – cecha PH
+            rvEda: [24, 28, 32],          // RV EDA [cm²]: norma <25, łagodne ≤28, umiarkowane ≤32, znaczne >32 (ASE 2025)
+            rvEdaI: [13, 15, 17],         // RV EDA/BSA [cm²/m²]: norma <14, łagodne ≤15, umiarkowane ≤17, znaczne >17
+            fac: [35, 29, 22],            // FAC [%]: norma >35, łagodna dysfunkcja 30–35, umiarkowana 23–29, ciężka ≤22
+            tapse: 17,                    // TAPSE [mm] – ASE 2025: norma >17 mm; ≤17 → wymagane S'
+            sPrime: 9.5,                  // TDI S' [cm/s] – ASE 2025: norma >9,5 cm/s
             edvi: { M: 74, K: 61 },
             lvedd: { M: [42, 58], K: [38, 52] },   // LVEDD [mm] – zakres normy (ASE/EACVI 2015, suplement tab. 3); tylko podpowiedź, bez wniosku
             lveddi: { M: [22, 30], K: [23, 31] },  // LVEDD/BSA [mm/m²] – j.w. (w tabeli 2,2–3,0 / 2,3–3,1 cm/m²)
@@ -1025,7 +1156,7 @@
             lvmH: { M: 50, K: 47 },       // LVM/wzrost^2.7 [g/m^2.7] – ESC 2024; tylko przy BMI ≥30, bez stopniowania
             rwt: 0.42,
             eE: 14, ea: 2, trv: 2.8,
-            ivc: 20,
+            ivc: 21,                      // IVC [mm] – ASE 2025: norma ≤21 mm (≤2,1 cm)
             asVmax: 2.0,
             aoZ: 2,                       // poszerzenie aorty: z > 2 (ESC 2024)
             aoAbs: { M: 40, K: 36 },      // od tego wymiaru akapit z zaleceniami ESC (ryc. 24: 40–44 mm, kobiety 36–44 mm)
@@ -1046,12 +1177,12 @@
         // ================= Bibliografia =================
         // Numeracja stała (jak w claude/bibliografia.md) – numerów nie zmieniamy, nowa praca dostaje kolejny wolny numer.
         // use: N – norma lub wzór; Z – zalecenie; T – tło decyzji; O – przejrzana, niewykorzystana (u = powód)
-        const REF_TOPICS = { cq: 'Kwantyfikacja jam serca', bsa: 'Powierzchnia ciała (BSA)', lvh: 'Przerost lewej komory', la: 'Lewy przedsionek', aorta: 'Aorta i zastawka aortalna' };
+        const REF_TOPICS = { cq: 'Kwantyfikacja jam serca', bsa: 'Powierzchnia ciała (BSA)', lvh: 'Przerost lewej komory', la: 'Lewy przedsionek', dd: 'Funkcja rozkurczowa', aorta: 'Aorta i zastawka aortalna', rh: 'Prawe serce', rep: 'Raportowanie' };
         const REF_USE = { N: 'norma / wzór', Z: 'zalecenie', T: 'tło decyzji', O: 'niewykorzystana' };
         const REFS = {
-            1: { topic: 'cq', use: 'NZ', a: 'Lang RM', y: 2015, doi: '10.1016/j.echo.2014.10.003', t: 'Recommendations for cardiac chamber quantification by echocardiography in adults: an update from the ASE and the EACVI', u: 'Masa LV (wzór liniowy), progi LVMI, RWT, LAVi, EDVi.' },
+            1: { topic: 'cq', use: 'NZ', a: 'Lang RM', y: 2015, doi: '10.1016/j.echo.2014.10.003', t: 'Recommendations for cardiac chamber quantification by echocardiography in adults: an update from the ASE and the EACVI', u: 'Masa LV (wzór liniowy), progi LVMI, RWT, EDVi; LAVi ≤34 ml/m² i stopnie powiększenia LA (metoda dysków biplane); wymiar AP LA – K ≤38 / M ≤40 mm (suplement).' },
             2: { topic: 'cq', use: 'T', a: 'Lang RM', y: 2005, doi: '10.1016/j.echo.2005.10.005', t: 'Recommendations for chamber quantification (ASE/EAE)', u: 'Pierwotne źródło stopni przerostu (konsensus ekspertów).' },
-            3: { topic: 'lvh', use: 'Z', a: 'McEvoy JW', y: 2024, doi: '10.1093/eurheartj/ehae178', t: '2024 ESC Guidelines for the management of elevated blood pressure and hypertension', u: 'Progi przerostu: LVM/BSA 115/95 g/m², LVM/wzrost^2.7 50/47 g/m^2.7.' },
+            3: { topic: 'lvh', use: 'Z', a: 'McEvoy JW', y: 2024, doi: '10.1093/eurheartj/ehae178', t: '2024 ESC Guidelines for the management of elevated blood pressure and hypertension', u: 'Progi przerostu: LVM/BSA 115/95 g/m², LVM/wzrost^2.7 50/47 g/m^2.7; LAV/wzrost² 18.5/16.5 ml/m².' },
             4: { topic: 'lvh', use: 'NT', a: 'Marwick TH', y: 2015, doi: '10.1093/ehjci/jev076', t: 'Recommendations on the use of echocardiography in adult hypertension: a report from the EACVI and the ASE', u: 'Stopnie przerostu wg BSA; indeksacja do BSA maskuje przerost zależny od otyłości.' },
             5: { topic: 'lvh', use: 'T', a: 'de Simone G', y: 2005, doi: '10.1016/j.amjhyper.2004.08.032', t: 'Normalization for body size and population-attributable risk of left ventricular hypertrophy: the Strong Heart Study', u: 'Przerost wg wzrostu^2.7 wykrywany częściej niż wg BSA.' },
             6: { topic: 'lvh', use: 'T', a: 'Chirinos JA', y: 2010, doi: '10.1161/HYPERTENSIONAHA.110.150250', t: 'Left ventricular mass: allometric scaling, normative values, effect of obesity, and prognostic performance', u: 'Wykładnik 2.7 zawyża przerost u osób niskich, zaniża u wysokich.' },
@@ -1073,6 +1204,17 @@
             22: { topic: 'bsa', use: 'N', a: 'Du Bois D', y: 1916, doi: '10.1001/archinte.1916.00080130010002', t: 'A formula to estimate the approximate surface area if height and weight be known', u: 'Wzór BSA stosowany w aplikacji.' },
             23: { topic: 'bsa', use: 'T', a: 'Haycock GB', y: 1978, doi: '10.1016/S0022-3476(78)80601-5', t: 'Geometric method for measuring body surface area: a height-weight formula validated in infants, children, and adults', u: 'Wzór DuBois zaniża BSA <0.7 m² (dzieci).' },
             24: { topic: 'lvh', use: 'N', a: 'Devereux RB', y: 1986, doi: '10.1016/0002-9149(86)90771-X', t: 'Echocardiographic assessment of left ventricular hypertrophy: comparison to necropsy findings', u: 'Wzór masy LV (walidacja sekcyjna).' },
+            26: { topic: 'rep', use: 'T', a: 'Galderisi M', y: 2017, doi: '10.1093/ehjci/jex244', t: 'Standardization of adult transthoracic echocardiography reporting in agreement with recent chamber quantification, diastolic function, and heart valve disease recommendations: an expert consensus document of the EACVI', u: 'Struktura opisu i wniosków; porównanie z poprzednim badaniem tylko dla parametrów powtarzalnych.' },
+            27: { topic: 'rep', use: 'Z', a: 'Taub CC', y: 2025, doi: '10.1016/j.echo.2025.06.001', t: 'Guidelines for the standardization of adult echocardiography reporting: recommendations from the American Society of Echocardiography', u: 'Precyzja zapisu (m.in. E/A do 0.1, E/e\' bez miejsc po przecinku); zgodność liczb z opisem słownym.' },
+            28: { topic: 'rh', use: 'NZ', a: 'Mukherjee M', y: 2025, doi: '10.1016/j.echo.2025.01.006', t: 'Guidelines for the echocardiographic assessment of the right heart in adults and special considerations in pulmonary hypertension: recommendations from the American Society of Echocardiography', u: 'Normy i stopnie: RVOT PLAX i dystalny, RV podstawny i pole RV (także /BSA), FAC, TAPSE, S\', pień płucny; RV < ⅔ LV; technika pomiaru.' },
+            29: { topic: 'rh', use: 'Z', a: 'Humbert M', y: 2022, doi: '10.1093/eurheartj/ehac237', t: '2022 ESC/ERS Guidelines for the diagnosis and treatment of pulmonary hypertension', u: 'Pień płucny >25 mm i RV/LV >1,0 – dodatkowe cechy nadciśnienia płucnego.' },
+            30: { topic: 'rh', use: 'T', a: 'Konstantinides SV', y: 2020, doi: '10.1093/eurheartj/ehz405', t: '2019 ESC Guidelines for the diagnosis and management of acute pulmonary embolism developed in collaboration with the ERS', u: 'RV/LV ≥1,0 – cecha przeciążenia RV (zdanie o RV/LV). Bez średnic RVOT.' },
+            31: { topic: 'rh', use: 'O', a: 'Marcus FI', y: 2010, doi: '10.1093/eurheartj/ehq025', t: 'Diagnosis of arrhythmogenic right ventricular cardiomyopathy/dysplasia: proposed modification of the Task Force Criteria', u: 'Jedyne źródło RVOT indeksowanego (tylko z odcinkową akinezą RV) – do przyszłego kafelka ARVC.' },
+            32: { topic: 'rh', use: 'T', a: 'Wang Y', y: 2025, doi: '10.1186/s13089-025-00407-7', t: 'One size doesn\'t fit all: exploring the influence of body size, age, and sex on right ventricle size measurements', u: 'Po indeksacji do BSA górna granica RV podstawnego taka sama u kobiet i mężczyzn (~23 mm/m²) – uzasadnienie oceny wg indeksu u osób bez otyłości.' },
+            33: { topic: 'la', use: 'ZT', a: 'Sade LE', y: 2025, doi: '10.1093/ehjci/jeaf014', t: 'The role of multi-modality imaging for the assessment of left atrium and left atrial appendage: a clinical consensus statement of the EACVI, EHRA of the ESC', u: 'LAVi ≤34 ml/m² (za CQ 2015), objętość biplane lub 3D, nie opierać oceny na wymiarze liniowym; progi nieważne w AF; technika LA strain.' },
+            35: { topic: 'dd', use: 'T', a: 'Nagueh SF', y: 2025, doi: '10.1016/j.echo.2025.03.011', t: 'Recommendations for the evaluation of left ventricular diastolic function by echocardiography and for heart failure with preserved ejection fraction diagnosis: an update from the ASE', u: '95. centyl LAVi (metoda dysków) ok. 40–42 ml/m² wg wieku – próg 34 ml/m² nie jest granicą statystyczną.' },
+            36: { topic: 'dd', use: 'T', a: 'Robinson S', y: 2024, doi: '10.1186/s44156-024-00051-2', t: 'The assessment of left ventricular diastolic function: guidance and recommendations from the British Society of Echocardiography', u: 'Ok. 10% zdrowych ma LAVi >34 ml/m²; przy otyłości indeks do BSA zaniża wielkość LA.' },
+            37: { topic: 'dd', use: 'Z', a: 'Pieske B', y: 2019, doi: '10.1093/eurheartj/ehz641', t: 'How to diagnose heart failure with preserved ejection fraction: the HFA–PEFF diagnostic algorithm: a consensus recommendation from the HFA of the ESC', u: 'Próg LAVi w migotaniu przedsionków >40 ml/m² (w rytmie zatokowym >34).' },
             25: { topic: 'aorta', use: 'Z', a: 'Michelena HI', y: 2021, doi: '10.1016/j.athoracsur.2020.08.119', t: 'International consensus statement on nomenclature and classification of the congenital bicuspid aortic valve and its aortopathy', u: 'Nomenklatura typów BAV.' }
         };
 
@@ -1082,14 +1224,14 @@
         const STEPS = {
             1: { req: ['age', 'height', 'weight', 'rhythm'], choice: ['gender'] },
             2: { req: ['rv', 'ivs', 'lvedd', 'pwd', 'ao', 'la'], opt: ['sov', 'stj'] },
-            4: { req: ['tv-morphology', 'tr', 'tapse', 'ar', 'av-vmax', 'mv-morphology', 'mr', 'e-wave', 'e-prime-med', 'e-prime-lat'],
-                 opt: ['trv', 'raa', 'rvit', 'av-grad-max', 'av-grad-mean', 'a-wave', 'laa', 'lav'] },
+            4: { req: ['tv-morphology', 'tr', 'tapse', 'raa', 'ar', 'av-vmax', 'mv-morphology', 'mr', 'e-wave', 'e-prime-med', 'e-prime-lat'],
+                 opt: ['trv', 'rav', 'rv-base', 'rv-eda', 'rv-esa', 's-prime', 'av-grad-max', 'av-grad-mean', 'a-wave', 'lav', 'la-long', 'la-trans', 'lars'] },
             5: { req: ['lvef'], opt: ['edv'], choice: ['wma'] },
             6: { req: ['ivc'], choice: ['ivcCollapse', 'iasLeak'] },
             7: { opt: ['arch'] }
         };
         const OPIS = [
-            ['wymiary', 'Wymiary'],
+            ['wymiary', 'Pomiary'],
             ['mv', 'Zastawka mitralna'],
             ['av', 'Zastawka aortalna'],
             ['tv', 'Zastawka trójdzielna'],
@@ -1105,7 +1247,7 @@
         let conclusions = [];
         let openWhy = -1;
         const studyData = {
-            gender: null, wma: null, ivcCollapse: null, iasLeak: null, pda: null, bavType: null, bavSub: null,
+            gender: null, wma: null, ivcCollapse: null, iasLeak: null, rvLv: null, postop: null, bavType: null, bavSub: null,
             wmaSegments: Object.fromEntries(Object.keys(WMA_SEGMENTS).map(k => [k, 'normo']))
         };
 
@@ -1130,12 +1272,18 @@
             pa: {
                 title: 'Pień płucny',
                 req: ['pr', 'act'],
-                opt: ['pa-width'],
+                opt: ['rvot-dist', 'pa-width'],
+                valid: () => !(paRequired() && $('pa-width').value === ''),   // poszerzony RVOT dystalny → wymagany pień płucny
+                markMissing: () => {
+                    if (!paRequired() || $('pa-width').value !== '') return;
+                    setPill('pa-width', true);
+                    $('pa-width').classList.add('missing');
+                },
                 summary: () => [
                     $('pr').value && `PR ${GRADE[$('pr').value]}`,
                     $('act').value && `AcT ${$('act').value} ms`,
-                    $('pa-width').value && `PA ${$('pa-width').value} mm`,
-                    studyData.pda != null && `PDA ${studyData.pda ? '(+)' : '(-)'}`
+                    $('rvot-dist').value && `RVOT ${$('rvot-dist').value} mm`,
+                    $('pa-width').value && `PA ${$('pa-width').value} mm`
                 ].filter(Boolean).join(' · ')
             }
         };
@@ -1247,6 +1395,7 @@
             document.querySelectorAll('.wma-segment').forEach(p => p.addEventListener('click', () => toggleWMASegment(p.id)));
             updateProgress();
             refreshTiles();
+            Object.keys(PILL_DEFAULT).forEach(k => setPill(k, true));   // objętości RA i LA domyślnie otwarte = wymagane; „✕” zdejmuje wymóg
             restoreStudy();
             setupBackGuard();
         }
@@ -1340,7 +1489,14 @@
                 $('wma-map-section').hidden = !value;
                 if (!value) Object.keys(WMA_SEGMENTS).forEach(id => setSegment(id, 'normo'));
             }
-            if (key === 'gender') refreshChecks();   // normy zależne od płci
+            if (key === 'gender' || key === 'rvLv' || key === 'ivcCollapse') refreshChecks();   // normy zależne od płci; RV/LV zmienia wymagalność pól RV
+        }
+
+        // Stan po otwarciu osierdzia – widoczny tylko przy obniżonej funkcji podłużnej z zachowaną FAC; zmienia sformułowanie wniosku
+        function setPostop(v) {
+            studyData.postop = v || null;
+            $('rv-postop').classList.toggle('selected', !!v);
+            refreshChecks();
         }
 
         function setSegment(id, state) {
@@ -1362,12 +1518,22 @@
             document.querySelectorAll('.accordion-section').forEach(s => s.classList.toggle('active', s.id === 'section-' + id));
         }
 
-        // Dodatkowe poziomy aorty (SoV, STJ) – domyślnie schowane; „+ …” przy aorcie wstępującej otwiera, „✕ …” zamyka i czyści.
-        // STJ: pole bez oceny i bez wniosku – trafia tylko do wymiarów (decyzja z 30.11.2026).
-        function setAoLevel(k, open) {
-            $(k + '-group').hidden = !open;
+        // Pola dodatkowe „pigułki” (SoV, STJ, S', RVOT dystalny, pień płucny) – domyślnie schowane; „+ …” otwiera, „✕ …” zamyka i czyści.
+        // Elementy: #k-group (pole), #k-add (pigułka „+ …”). STJ: pole bez oceny i bez wniosku – tylko do wymiarów (decyzja z 30.11.2026).
+        // Grupa może zawierać kilka pól (pola RV) albo wybór (RV/LV – klucz w data-key); zamknięcie czyści wszystko.
+        const PILLS = ['sov', 'stj', 's-prime', 'rvot-dist', 'pa-width', 'rv-lv', 'rv-area', 'rav', 'lav', 'lars', 'la-ell'];
+        // Pigułki domyślnie otwarte = pomiar zalecany i wymagany (decyzje Marka z 10.12.2026: objętość RA i objętość LA)
+        const PILL_DEFAULT = { rav: true, lav: true };
+        function setPill(k, open) {
+            const g = $(k + '-group');
+            g.hidden = !open;
             $(k + '-add').hidden = open;
-            if (!open) { $(k).value = ''; studyData[k] = null; $(k).classList.remove('missing'); refreshChecks(); }
+            if (open) return;
+            g.querySelectorAll('input').forEach(i => { i.value = ''; studyData[camel(i.id)] = null; i.classList.remove('missing'); });
+            g.querySelectorAll('.choice-btn.selected').forEach(b => b.classList.remove('selected'));
+            g.querySelectorAll('.missing').forEach(el => el.classList.remove('missing'));
+            if (g.dataset.key) studyData[g.dataset.key] = null;
+            refreshChecks();
         }
 
         // Bibliografia: lista wg tematów; showRefs(n) przewija do pozycji n i ją podświetla
@@ -1417,6 +1583,69 @@
                 <p><b>STJ</b> – przejście zatok w część cewkową.</p>
                 <p><b>Aorta wstępująca</b> – na wysokości prawej tętnicy płucnej, a gdy jej nie widać – w najdalszym widocznym miejscu.</p>
                 <div class="help-fig">Schematy pomiaru – wkrótce</div>`);
+        }
+
+        function showRvBaseHelp() {
+            showInfo(`<h3>Jak mierzyć wymiar podstawny RV?</h3>
+                <p>Projekcja koniuszkowa <b>skupiona na RV</b> (RV-focused): głowica przesunięta bocznie, koniuszek LV w środku sektora, wolna ściana RV widoczna przez cały cykl. Klasyczna A4Ch zaniża wymiar.</p>
+                <p>Pomiar w <b>końcu rozkurczu</b>, w podstawnej części RV – <b>tuż poniżej i równolegle do płaszczyzny pierścienia trójdzielnego</b>, od wolnej ściany RV do przegrody.</p>
+                <p>Ocena względem wartości bezwzględnej i indeksowanej do BSA (ASE 2025).</p>
+                <div class="help-fig">Schemat pomiaru – wkrótce</div>`);
+        }
+
+        function showRaHelp() {
+            showInfo(`<h3>Jak mierzyć prawy przedsionek?</h3>
+                <p>Projekcja koniuszkowa <b>skupiona na RA</b> (zmodyfikowana RV-focused, głowica pochylona ku górze – cały przedsionek, bez skrócenia), <b>koniec skurczu komór</b> (największy RA).</p>
+                <p><b>Pole:</b> obrys wsierdzia od bocznej do przegrodowej części pierścienia trójdzielnego, <b>bez żył głównych i uszka</b>.</p>
+                <p><b>Objętość:</b> metoda dysków w tej samej, jednej płaszczyźnie – dokładniejsza niż pole; aplikacja indeksuje do BSA.</p>
+                <div class="help-fig">Schemat – wkrótce</div>`);
+        }
+
+        function showLaHelp() {
+            showInfo(`<h3>Jak mierzyć objętość LA?</h3>
+                <p><b>Dedykowane projekcje koniuszkowe na LA</b> (A4Ch i A2Ch) – osie LA i LV nie leżą w jednej płaszczyźnie. Podstawa LA jak największa, LA bez skrócenia; długość LA w obu projekcjach podobna.</p>
+                <p><b>Koniec skurczu LV</b> (klatka przed otwarciem zastawki mitralnej). Obrys wsierdzia <b>bez żył płucnych i uszka</b>; granica – płaszczyzna pierścienia mitralnego, nie końce płatków.</p>
+                <p><b>Metoda dysków biplane</b>. Bez A2Ch – jedna płaszczyzna A4Ch (wynik o 1–2 ml/m² mniejszy). Pole-długość i 3D dają większe objętości – progi niewymienne.</p>
+                <p>Objętość niemierzalna – „✕ LAV”. Gdy wymiar AP w PLAX przekracza normę, objętość jest wymagana.</p>
+                <div class="help-fig">Schemat – wkrótce</div>`);
+        }
+
+        function showLaEllHelp() {
+            showInfo(`<h3>Objętość LA metodą elipsoidy</h3>
+                <p>Tylko przy <b>BMI ≥30</b>, gdy LAVi jest w normie – BSA rośnie z tkanką tłuszczową i zaniża indeks.</p>
+                <p>LAV = π/6 × <b>AP</b> (PLAX, krok 2) × <b>wymiar długi</b> (A4Ch: od środka płaszczyzny pierścienia mitralnego do dachu LA) × <b>wymiar poprzeczny</b> (A4Ch, prostopadle do długiego). Koniec skurczu LV.</p>
+                <p>Wynik dzielony przez <b>wzrost²</b> i porównany z progiem ESC 2024: &gt;18,5 ml/m² (M), &gt;16,5 ml/m² (K). Próg pochodzi z objętości liczonych tą metodą – nie porównywać z LAVi.</p>`);
+        }
+
+        function showLarsHelp() {
+            showInfo(`<h3>Jak mierzyć LA strain (LARS)?</h3>
+                <p>Speckle tracking w <b>dedykowanej projekcji A4Ch na LA</b> (bez skrócenia; najlepiej też A2Ch), oprogramowanie do LA, ROI w cienkiej ścianie przedsionka – <b>bez osierdzia</b> (zaniża wynik).</p>
+                <p><b>Bramkowanie R–R</b>: zero w końcu rozkurczu (załamek R). LARS = szczyt dodatniej krzywej w skurczu komór.</p>
+                <p>W migotaniu przedsionków – tylko LARS, <b>średnia z 5 cykli</b>. Wartości zależą od wieku i producenta oprogramowania.</p>`);
+        }
+
+        function showRvLvHelp() {
+            showInfo(`<h3>Jak oceniać RV/LV?</h3>
+                <p><b>Klasyczna A4Ch</b> (nie skupiona na RV – ta sztucznie powiększa RV), <b>koniec rozkurczu</b>, bez skrócenia LV.</p>
+                <p>Porównaj wymiary podstawne obu komór tuż poniżej pierścieni zastawek przedsionkowo-komorowych.</p>
+                <p>Prawidłowo RV jest mniejsza niż ⅔ LV, a koniuszek serca tworzy LV (ASE 2025). <b>RV ≥ LV</b> – cecha przeciążenia RV (zatorowość płucna, nadciśnienie płucne).</p>
+                <div class="help-fig">Schemat – wkrótce</div>`);
+        }
+
+        function showRvAreaHelp() {
+            showInfo(`<h3>Jak mierzyć pola RV?</h3>
+                <p>Projekcja koniuszkowa <b>skupiona na RV</b>; wolna ściana widoczna przez cały cykl.</p>
+                <p>Obrys wsierdzia od bocznej części pierścienia trójdzielnego wzdłuż wolnej ściany do koniuszka i z powrotem wzdłuż przegrody do przyśrodkowej części pierścienia. <b>Beleczki, mięśnie brodawkowate i pasmo moderujące – w jamie.</b></p>
+                <p><b>EDA</b> – koniec rozkurczu, <b>ESA</b> – koniec skurczu. FAC = (EDA − ESA) / EDA; nie obejmuje drogi odpływu RV.</p>
+                <div class="help-fig">Schemat – wkrótce</div>`);
+        }
+
+        function showRvotHelp() {
+            showInfo(`<h3>Jak mierzyć RVOT dystalny?</h3>
+                <p>PSAX na poziomie zastawki aortalnej, głowica pochylona ku górze – najlepiej z <b>niższej przestrzeni międzyżebrowej</b> (lepsze ustawienie do Dopplera PW). Powiększenie obrazu.</p>
+                <p>Pomiar w <b>końcu rozkurczu</b>, <b>tuż poniżej pierścienia zastawki płucnej</b>, od ściany aorty do wolnej ściany RVOT.</p>
+                <p>Bramkę PW (1–2 mm) ustaw <b>w tym samym miejscu</b> – średnica i VTI muszą dotyczyć tego samego poziomu.</p>
+                <div class="help-fig">Schemat pomiaru – wkrótce</div>`);
         }
 
         function showArchHelp() {
@@ -1502,6 +1731,13 @@
             if ((st.choice || []).some(k => studyData[k] === null)) return false;
             if ((STEP_TILES[step] || []).some(k => TILES[k].valid && !TILES[k].valid())) return false;
             if (step === 2 && $('av-type').value === 'bicuspid' && $('sov').value === '') return false;   // BAV: wymagany SoV
+            if (step === 4 && rvBaseRequired() && $('rv-base').value === '') return false;                // poszerzony RVOT PLAX: wymagany RV podstawny
+            if (step === 4 && sPrimeRequired() && $('s-prime').value === '') return false;                // obniżona TAPSE: wymagane S'
+            if (step === 4 && !$('rav-group').hidden && $('rav').value === '') return false;                // otwarta objętość RA = wymagana
+            if (step === 4 && !$('lav-group').hidden && $('lav').value === '') return false;                // otwarta objętość LA = wymagana (także z przesiewu AP)
+            if (step === 4 && rvLvRequired() && studyData.rvLv == null) return false;                     // RV podstawny poza normą: wymagane RV/LV
+            if (step === 4 && (edaRequired() || facRequired()) && $('rv-eda').value === '') return false;  // szara strefa wielkości / FAC: wymagane EDA
+            if (step === 4 && facRequired() && $('rv-esa').value === '') return false;                    // TAPSE i S' obniżone: wymagane ESA (FAC)
             return true;
         }
 
@@ -1520,7 +1756,16 @@
             tiles.forEach(k => TILES[k].markMissing?.());
             const first = tiles.find(k => !tileComplete(k));
             if (first) showTile(first);
-            if (step === 2 && $('av-type').value === 'bicuspid' && $('sov').value === '') { setAoLevel('sov', true); $('sov').classList.add('missing'); }
+            if (step === 2 && $('av-type').value === 'bicuspid' && $('sov').value === '') { setPill('sov', true); $('sov').classList.add('missing'); }
+            if (step === 4 && rvBaseRequired() && $('rv-base').value === '') { toggleAccordion('rv'); $('rv-base').classList.add('missing'); }
+            if (step === 4 && sPrimeRequired() && $('s-prime').value === '') { toggleAccordion('rv'); setPill('s-prime', true); $('s-prime').classList.add('missing'); }
+            if (step === 4 && !$('rav-group').hidden && $('rav').value === '') { toggleAccordion('ra'); $('rav').classList.add('missing'); }
+            if (step === 4 && !$('lav-group').hidden && $('lav').value === '') { toggleAccordion('la'); $('lav').classList.add('missing'); }
+            if (step === 4 && rvLvRequired() && studyData.rvLv == null) { toggleAccordion('rv'); setPill('rv-lv', true); $('rv-lv').classList.add('missing'); }
+            if (step === 4 && (edaRequired() || facRequired())) {
+                const ids = facRequired() ? ['rv-eda', 'rv-esa'] : ['rv-eda'];
+                if (ids.some(id => $(id).value === '')) { toggleAccordion('rv'); setPill('rv-area', true); ids.forEach(id => $(id).classList.toggle('missing', $(id).value === '')); }
+            }
             (st.choice || []).forEach(k => {
                 const group = document.querySelector(`.choice-btn[onclick*="'${k}'"]`)?.parentElement;
                 group?.classList.toggle('missing', studyData[k] === null);
@@ -1596,7 +1841,7 @@
         // otwarciu – np. po przypadkowym cofnięciu lub zamknięciu aplikacji. Dane nie opuszczają urządzenia.
         // Zapis wygasa po STUDY_TTL_H godzinach; „Nowe badanie” kasuje go od razu. Ustawienia (X²) – osobno, bez wygasania.
         const STUDY_KEY = 'echomate-badanie', SETTINGS_KEY = 'echomate-ustawienia', STUDY_TTL_H = 12;
-        const CHOICE_KEYS = ['gender', 'wma', 'ivcCollapse', 'iasLeak', 'pda', 'bavType', 'bavSub'];
+        const CHOICE_KEYS = ['gender', 'wma', 'ivcCollapse', 'iasLeak', 'bavType', 'bavSub', 'rvLv', 'postop'];
         const store = {     // pamięć przeglądarki bywa niedostępna (tryb prywatny, podglądy) – wtedy po prostu nie zapisujemy
             get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
             set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } },
@@ -1611,8 +1856,8 @@
                 t: Date.now(), v: APP_VERSION, fields,
                 choices: Object.fromEntries(CHOICE_KEYS.map(k => [k, studyData[k]])),
                 wmaSegments: studyData.wmaSegments,
-                optionals: [...document.querySelectorAll('.optional')].map(b => !b.hidden),
-                sov: !$('sov-group').hidden, stj: !$('stj-group').hidden,
+                optionals: Object.fromEntries([...document.querySelectorAll('.optional')].map(b => [b.dataset.label, !b.hidden])),
+                pills: Object.fromEntries(PILLS.map(k => [k, !$(k + '-group').hidden])),
                 step: currentStep, visited: [...visited], maxReached, leftIncomplete: [...leftIncomplete],
                 touchedTiles: [...touchedTiles], bavPrompted
             };
@@ -1634,10 +1879,12 @@
                 if (f['av-type']) { $('av-type').value = f['av-type']; updateAVMorphology(); }
                 Object.assign(studyData, s.choices);
                 renderBAV();
-                setAoLevel('sov', !!s.sov);
-                setAoLevel('stj', !!s.stj);
-                document.querySelectorAll('.optional').forEach((box, i) => {
-                    if (!s.optionals?.[i]) return;
+                // s[k] – zapis sprzed wersji 28 (sov, stj); pigułka nieobecna w starszym zapisie – stan domyślny
+                PILLS.forEach(k => setPill(k, s.pills ? (k in s.pills ? s.pills[k] : !!PILL_DEFAULT[k]) : !!s[k]));
+                document.querySelectorAll('.optional').forEach(box => {
+                    // zapis od wersji 35: { etykieta: otwarte }; starszy (tablica wg kolejności) – otwarte, jeśli pole ma wartość
+                    const open = s.optionals && !Array.isArray(s.optionals) ? s.optionals[box.dataset.label] : [...box.querySelectorAll('input')].some(i => f[i.id] != null);
+                    if (!open) return;
                     box.hidden = false;
                     box.previousElementSibling.hidden = true;   // przycisk „+ Dodaj …” (wstawiony tuż przed polem)
                 });
@@ -1649,6 +1896,7 @@
                     if (btn) choose(btn, k, v);
                 });
                 Object.entries(s.wmaSegments || {}).forEach(([id, st]) => { if ($(id)) setSegment(id, st); });
+                setPostop(!!studyData.postop);
                 updateRhythm();
                 $('trv-group').hidden = ['', 'none'].includes($('tr').value);
                 $('av-gradients-group').hidden = !(parseFloat($('av-vmax').value) >= NORM.asVmax);
@@ -1684,7 +1932,7 @@
         const has = (...keys) => keys.every(k => studyData[k] != null && !Number.isNaN(studyData[k]));
 
         // Precyzja wyników liczonych (zgodna z zapisem w opisie i w tabelach norm)
-        const PREC = { bsa: 2, bmi: 1, lveddi: 0, lvMass: 0, lvmi: 0, lvmH: 0, rwt: 2, lavi: 0, edvi: 0, ea: 2, eE: 1, z: 1 };
+        const PREC = { bsa: 2, bmi: 1, lveddi: 0, lvMass: 0, lvmi: 0, lvmH: 0, rwt: 2, lavi: 0, laEll: 0, laEllH: 1, edvi: 0, ravi: 0, rvBaseI: 0, rvEdaI: 0, fac: 0, ea: 1, eE: 0, z: 1 };   // E/A do 0,1, E/e' całkowite – wg ASE 2025 (raportowanie)
 
         // Wspólne kryteria oceny – używają ich wnioski, ostrzeżenia przy polach i okienka wyliczanych parametrów (jeden tor logiki)
         const JUDGE = {
@@ -1692,14 +1940,92 @@
             aoDil: a => a.zR > NORM.aoZ,                            // aorta: z-score (zaokrąglony) > 2 – wg BSA
             aoDilH: a => a.zHR != null && a.zHR > NORM.aoZ,         // korzeń wg wzrostu (Devereux)
             obese: c => c.r.bmi != null && c.r.bmi >= 30,
-            ivc: v => v > NORM.ivc,
+            ivc: v => v != null && R(v, 0) > NORM.ivc,
             trv: v => v > NORM.trv,
             as: v => v >= NORM.asVmax,
             ePrimeLow: (v, lim) => v < lim,
             under: (v, lim, dec = 0) => R(v, dec) < lim,
             asym: c => c.ivsPwd != null && R(c.ivsPwd, 2) >= NORM.ivsPwd && studyData.ivs >= NORM.ivsAsym,
-            eE: c => c.r.eE > NORM.eE
+            eE: c => c.r.eE > NORM.eE,
+            rvotPlax: v => v != null && R(v, 0) > NORM.rvotPlax,
+            rvotDist: v => v != null && R(v, 0) > NORM.rvotDist,
+            pa: v => v != null && R(v, 0) > NORM.pa[0],
+            tapse: v => v != null && R(v, 0) <= NORM.tapse,
+            sPrime: v => v != null && R(v, 1) <= NORM.sPrime,
+            laAp: (v, sex) => v != null && !!sex && R(v, 0) > NORM.laAp[sex]
         };
+        // Wymagalność pól zależna od przesiewu (stan pól formularza – działa także przed zapisem kroku)
+        const num = id => $(id).value === '' ? null : parseFloat($(id).value);
+        const rvBaseRequired = () => JUDGE.rvotPlax(num('rv'));
+        const paRequired = () => JUDGE.rvotDist(num('rvot-dist'));
+        const sPrimeRequired = () => JUDGE.tapse(num('tapse'));
+        const sexNow = () => studyData.gender == null ? null : studyData.gender === 'M' ? 'M' : 'K';
+        const lavRequired = () => JUDGE.laAp(num('la'), sexNow());           // wymiar AP > próg → objętość LA wymagana (bez „✕”)
+        const ellShown = () => { const c = compute(); return JUDGE.obese(c) && !(gradeOf(c.r.lavi, NORM.lavi) > 0); };   // „+ elipsoida”: BMI ≥30, LAVi nieposzerzony
+        const paGrade = v => RV_GRADES[NORM.pa.filter(l => R(v, 0) > l).length];   // łagodnie / umiarkowanie / znacznie
+
+        // Wielkość RV (ASE 2025) – wymiar podstawny i (opcjonalnie) pole końcoworozkurczowe.
+        // Nieotyli (BMI <30): decyduje wartość indeksowana do BSA (górna granica wspólna dla obu płci – Wang 2025); przekroczony tylko próg
+        // bezwzględny (niespójność kryteriów) → bez wniosku, wymagana ocena RV/LV (decyzja Marka z 10.12.2026). BMI ≥30 lub brak BSA: bezwzględny LUB indeks
+        // (otyłość zaniża indeks). Pole RV/BSA jest wymiarowo spójne (cm²/m²) – rozstrzyga w „szarej strefie”. Stopień = najwyższy z ocen.
+        const RV_GRADES = ['', 'łagodnie', 'umiarkowanie', 'znacznie'];
+        const RV_LV = { lt: 'RV < ⅔ LV', mid: 'RV ≥ ⅔ LV, < LV', ge: 'RV ≥ LV' };
+        const gradeOf = (x, lims) => x == null ? 0 : lims.filter(l => x > l).length;   // 0 norma, 1–3 stopień
+        function rvSizeEval(c) {
+            const d = studyData, v = d.rvBase, ea = d.rvEda;
+            if (v == null && ea == null) return null;
+            const anyIdx = JUDGE.obese(c) || c.bsa == null;          // otyłość / brak BSA → bezwzględny LUB indeks
+            const gA = v == null ? 0 : gradeOf(R(v, 0), NORM.rvBase), i = c.r.rvBaseI, gI = gradeOf(i, NORM.rvBaseI);
+            const gLin = anyIdx ? Math.max(gA, gI) : gI;
+            const absOnly = !anyIdx && gA > 0 && gI === 0;
+            const gEA = ea == null ? 0 : gradeOf(R(ea, 0), NORM.rvEda), ei = c.r.rvEdaI, gEI = gradeOf(ei, NORM.rvEdaI);
+            const gArea = anyIdx ? Math.max(gEA, gEI) : gEI;
+            const g = Math.max(gLin, gArea);
+            return { v, i, gA, gI, gLin, absOnly, linHigh: gA > 0 || gI > 0, ea, ei, gEA, gEI, gArea, anyIdx, g, high: g > 0, grade: RV_GRADES[g] };
+        }
+        // Wielkość RA (ASE 2025): decyduje RAVi (objętość dokładniejsza niż pole); bez objętości – pole. Przy otyłości (indeks zaniżony)
+        // lub bez BSA także pole – stopień wyższy. Pole RA nie jest indeksowane (ASE).
+        function raSizeEval(c) {
+            const d = studyData;
+            if (d.raa == null && d.rav == null) return null;
+            const gA = d.raa == null ? 0 : gradeOf(R(d.raa, 0), NORM.raa);
+            const vi = c.r.ravi, gV = gradeOf(vi, NORM.ravi);
+            const g = vi == null || JUDGE.obese(c) ? Math.max(gA, gV) : gV;
+            return { gA, gV, vi, g, high: g > 0, grade: RV_GRADES[g], byVol: vi != null };
+        }
+        // Wielkość LA (CQ 2015; progi przyjęte w konsensusie EACVI/EHRA 2025): decyduje LAVi (biplane), stopnie z CQ 2015.
+        // Wymiar AP z PLAX – tylko przesiew (bez wniosku). Przy BMI ≥30 i LAVi nieposzerzonym – opcjonalnie LAV metodą elipsoidy / wzrost² (ESC 2024),
+        // bez stopni; daje wniosek tylko wtedy, gdy LAVi jest w normie lub niezmierzony (decyzja Marka z 29.11 i 10.12.2026).
+        function laSizeEval(c) {
+            const d = studyData, vi = c.r.lavi, gV = gradeOf(vi, NORM.lavi);
+            const apHigh = JUDGE.laAp(d.la, c.sex), obese = JUDGE.obese(c);
+            const ell = obese && c.laEllH != null && c.sex ? { v: c.r.laEll, h: c.r.laEllH, lim: NORM.laEllH[c.sex], high: c.r.laEllH > NORM.laEllH[c.sex] } : null;
+            const htOnly = gV === 0 && !!ell?.high;
+            return { vi, gV, apHigh, obese, ell, htOnly, incons: vi != null && gV === 0 && apHigh, high: gV > 0 || htOnly, grade: RV_GRADES[gV], measured: vi != null || !!ell };
+        }
+        // Szacowane RAP (ASE 2025, ryc. 3): IVC ≤21 mm i zapadalność ≥50% → 3; IVC >21 mm i <50% → 15; pozostałe (nieokreślone) → 8 mmHg
+        function rapEval(d) {
+            if (d.ivc == null || d.ivcCollapse == null) return null;
+            const big = JUDGE.ivc(d.ivc), col = !!d.ivcCollapse;
+            const k = !big && col ? 'norm' : big && !col ? 'high' : 'mid';
+            return { big, col, k, rap: { norm: 3, mid: 8, high: 15 }[k],
+                label: { norm: 'prawidłowe', mid: 'pośrednie (nieokreślone)', high: 'podwyższone' }[k] };
+        }
+
+        // Funkcja skurczowa RV: TAPSE i S' obniżone → wymagane FAC; FAC ≤35% → dysfunkcja skurczowa (stopień wg ASE 2025),
+        // FAC >35% przy obu obniżonych → obniżona funkcja podłużna przy zachowanej FAC (decyzja Marka z 10.12.2026)
+        const FAC_GRADES = ['', 'Łagodna', 'Umiarkowana', 'Ciężka'];
+        function rvFuncEval(c) {
+            const d = studyData, longLow = JUDGE.tapse(d.tapse) && JUDGE.sPrime(d.sPrime);
+            if (c.fac == null) return { longLow, need: longLow };
+            const fac = c.r.fac, g = NORM.fac.filter(l => fac <= l).length;
+            return { longLow, fac, g, low: g > 0, longOnly: longLow && g === 0 };
+        }
+        // Wymagalność pól RV (stan formularza: zapisuje kroki przed oceną)
+        const rvNow = () => { STEP_LABELS.forEach((_, i) => saveStep(i + 1)); return rvSizeEval(compute()); };
+        const rvLvRequired = () => !!rvNow()?.linHigh;                                          // wymiar podstawny poza normą (którekolwiek kryterium)
+        const edaRequired = () => !!rvNow()?.absOnly && ['mid', 'ge'].includes(studyData.rvLv);   // szara strefa: tylko próg bezwzględny i RV ≥ ⅔ LV
+        const facRequired = () => JUDGE.tapse(num('tapse')) && JUDGE.sPrime(num('s-prime'));    // TAPSE i S' obniżone
 
         // Przerost / geometria LV – jedno źródło dla wniosku i okienka w PLAX (wymaga masy LV, płci i BSA)
         function lvhEval(c) {
@@ -1772,18 +2098,63 @@
                 lvmi: lvMass != null && bsa ? lvMass / bsa : null,
                 lvmH: lvMass != null && has('height') ? lvMass / (d.height / 100) ** 2.7 : null,   // LVM/wzrost^2.7 (wzrost w m)
                 lavi: d.lav && bsa ? d.lav / bsa : null,
+                // LAV metodą elipsoidy (π/6 · AP · długi · poprzeczny; cm → ml) i LAV/wzrost² – tylko do oceny przy otyłości (ESC 2024)
+                laEll: has('la', 'laLong', 'laTrans') ? Math.PI / 6 * d.la * d.laLong * d.laTrans / 1000 : null,
                 edvi: d.edv && bsa ? d.edv / bsa : null,
                 lveddi: d.lvedd && bsa ? d.lvedd / bsa : null,
+                rvBaseI: d.rvBase && bsa ? d.rvBase / bsa : null,
+                ravi: d.rav && bsa ? d.rav / bsa : null,
+                rvEdaI: d.rvEda && bsa ? d.rvEda / bsa : null,
+                rvEsaI: d.rvEsa && bsa ? d.rvEsa / bsa : null,
+                fac: d.rvEda && d.rvEsa != null && d.rvEsa < d.rvEda ? (d.rvEda - d.rvEsa) / d.rvEda * 100 : null,
                 ivsPwd: d.ivs && d.pwd ? d.ivs / d.pwd : null,
                 ea: d.aWave && d.eWave ? d.eWave / d.aWave : null,
                 eE: has('eWave', 'ePrimeMed', 'ePrimeLat') ? d.eWave / ((d.ePrimeMed + d.ePrimeLat) / 2) : null,
                 trpg: d.trv ? Math.round(4 * d.trv ** 2) : null,
                 ePrimeLim, bmi, aorta
             };
+            c.laEllH = c.laEll != null && has('height') ? c.laEll / (d.height / 100) ** 2 : null;
             // Wartości zaokrąglone do precyzji z opisu – na nich odbywa się KAŻDA ocena względem progów (c.r.*)
             c.r = Object.fromEntries(Object.entries(PREC).map(([k, dec]) => [k, c[k] == null ? null : R(c[k], dec)]));
             Object.values(aorta).forEach(a => ['z', 'zH', 'zDB'].forEach(k => { if (a[k] != null) a[k + 'R'] = R(a[k], PREC.z); }));
             return c;
+        }
+
+        // Wiersze RA do wniosku o jamach (raSizeEval)
+        function raSizeRows(c) {
+            const d = studyData, E = raSizeEval(c), rows = [];
+            rows.push(row('Pole RA', d.raa != null ? `${F(d.raa, 1)} cm²` : null, `≤${NORM.raa[0]} cm²${E?.byVol && !JUDGE.obese(c) ? ' (decyduje RAVi)' : ''}`, d.raa != null && !(E.byVol && !JUDGE.obese(c)) ? E.gA > 0 : undefined));
+            if (d.rav != null) rows.push(row('RAVi', E.vi != null ? `${E.vi} ml/m² (RAV ${d.rav} ml)` : `RAV ${d.rav} ml`, `≤${NORM.ravi[0]} ml/m²`, E.vi != null ? E.gV > 0 : undefined));
+            return { rows, vals: E ? ['RA'] : [], enlarged: !!E?.high, grade: E?.grade };
+        }
+
+        // Wiersze LA do wniosku o jamach (laSizeEval); suffix – wniosek tylko z indeksacji do wzrostu
+        function laSizeRows(c) {
+            const d = studyData, E = laSizeEval(c), rows = [];
+            if (d.la != null) rows.push(row('LA AP (PLAX) – przesiew', `${d.la} mm`, c.sex ? `≤${NORM.laAp[c.sex]} mm (${c.sex}); nie decyduje` : 'nie decyduje'));
+            rows.push(row('LAVi (biplane)', E.vi != null ? `${E.vi} ml/m² (LAV ${d.lav} ml)` : d.lav != null ? `LAV ${d.lav} ml` : null, `≤${NORM.lavi[0]} ml/m²`, E.vi != null ? E.gV > 0 : undefined));
+            if (E.ell) rows.push(row('LAV/wzrost² (elipsoida)', `${F(E.ell.h, 1)} ml/m² (LAV ${E.ell.v} ml)`, `≤${F(E.ell.lim, 1)} ml/m² (${c.sex})`, E.ell.high));
+            return { rows, vals: E.measured ? ['LA'] : [], enlarged: E.high, grade: E.grade, suffix: E.htOnly ? ' w indeksacji do wzrostu' : '' };
+        }
+
+        // Wiersze i wartości RV do wniosku o jamach (rvSizeEval) – wymiar podstawny, pole RV, RV/LV
+        function rvSizeRows(c) {
+            const d = studyData, E = rvSizeEval(c), rows = [], vals = [];
+            const add = (lab, v, unit, lim, bad, dec = 0, decisive = true) => {
+                if (v == null) return rows.push(row(lab, null, `≤${lim} ${unit}`));
+                const x = F(v, dec);
+                rows.push(row(lab, `${x} ${unit}`, `≤${lim} ${unit}`, bad));
+                if (decisive) vals.push(`${lab} ${x} ${unit}`);
+            };
+            add('RV podstawny', d.rvBase, 'mm', NORM.rvBase[0], !!E?.gA && E.anyIdx, 0);
+            if (d.rvBase != null && E?.absOnly) rows[rows.length - 1] = row('RV podstawny', `${d.rvBase} mm`, `≤${NORM.rvBase[0]} mm (przy dużym BSA tylko informacyjnie)`);
+            add('RV podstawny/BSA', c.rvBaseI, 'mm/m²', NORM.rvBaseI[0], !!E?.gI, 0);
+            if (d.rvEda != null) {
+                add('RV EDA', d.rvEda, 'cm²', NORM.rvEda[0], !!E?.gEA && E.anyIdx, 1, E.anyIdx);
+                add('RV EDA/BSA', c.rvEdaI, 'cm²/m²', NORM.rvEdaI[0], !!E?.gEI, 0);
+            }
+            if (d.rvLv) { rows.push(row('RV/LV (A4Ch)', RV_LV[d.rvLv], RV_LV.lt, d.rvLv !== 'lt')); if (E?.high) vals.push(RV_LV[d.rvLv]); }
+            return { rows, vals, enlarged: !!E?.high, grade: E?.grade };
         }
 
         // Wiersz tabeli „dlaczego?”: v = null → „nie podano”; bad = undefined → wiersz informacyjny
@@ -1794,31 +2165,26 @@
         function buildConclusions() {
             const d = studyData, c = compute(), list = [];
             const yn = b => b ? 'tak' : 'nie';
-            const par = a => a.length ? ` (${a.join(', ')})` : '';
 
-            // 0. BSA – na początku wniosków
-            if (c.bsa != null) list.push({
-                key: 'bsa',
-                text: `BSA ${F(c.bsa, 2)} m².`,
-                rows: [
-                    row('Wzrost', `${d.height} cm`),
-                    row('Masa ciała', `${d.weight} kg`),
-                    row('BMI', `${F(c.bmi, 1)} kg/m²`),
-                    row('BSA (DuBois)', `${F(c.bsa, 2)} m²`)
-                ],
-                note: 'BSA = 0,007184 × wzrost[cm]^0,725 × masa[kg]^0,425 – wzór DuBois [22]. Ten sam wzór stosują prace, z których pochodzą normy aorty [15, 16]. ' +
-                    'U dzieci (BSA <0,7 m²) DuBois zaniża wynik – tam preferowany jest wzór Haycocka [23].'
-            });
+            // Zasada (decyzja Marka z 10.12.2026): wnioski bez liczb – wartości są w sekcji „Pomiary” i w „dlaczego?”; wyjątek: z-score aorty
+            const bsaRows = c.bsa != null ? [row('BSA (DuBois)', `${F(c.bsa, 2)} m²`, `wzrost ${d.height} cm, masa ${d.weight} kg, BMI ${F(c.bmi, 1)} kg/m²`)] : [];
+            const bsaNote = c.bsa != null ? 'BSA = 0,007184 × wzrost[cm]^0,725 × masa[kg]^0,425 – wzór DuBois [22] (ten sam co w pracach z normami aorty [15, 16]; u dzieci <0,7 m² zaniża wynik – wtedy Haycock [23]).' : '';
 
             // 1. Wielkość jam serca
             const chambers = [
-                { name: 'prawy przedsionek', fem: false, m: [['RAA', d.raa, 'cm²', NORM.raa, 1]] },
-                { name: 'lewy przedsionek', fem: false, m: [['LAA', d.laa, 'cm²', NORM.laa, 1], ['LAVi', c.lavi, 'ml/m²', NORM.lavi, 0, d.lav && `LAV ${d.lav} ml`]] },
-                { name: 'prawa komora', fem: true, m: [['RVIT', d.rvit, 'mm', NORM.rvit, 1]] },
+                { name: 'prawy przedsionek', fem: false, custom: raSizeRows(c) },
+                { name: 'lewy przedsionek', fem: false, custom: laSizeRows(c) },
+                { name: 'prawa komora', fem: true, custom: rvSizeRows(c) },
                 { name: 'lewa komora', fem: true, m: [['EDVi', c.edvi, 'ml/m²', c.sex && NORM.edvi[c.sex], 0, d.edv && `EDV ${d.edv} ml`]] }
             ];
-            const big = [], bigVals = [], okVals = [], rows1 = [];
+            const big = [], okVals = [], rows1 = [];
             chambers.forEach(ch => {
+                if (ch.custom) {                                  // RV – własne kryteria (rvSizeEval)
+                    const r = ch.custom;
+                    rows1.push(...r.rows);
+                    if (r.enlarged) big.push({ ...ch, vals: r.vals, grade: r.grade, suffix: r.suffix }); else okVals.push(...r.vals);
+                    return;
+                }
                 const vals = [];
                 let enlarged = false;
                 ch.m.forEach(([lab, v, unit, lim, dec, raw]) => {
@@ -1830,17 +2196,51 @@
                     vals.push(`${lab} ${x} ${unit}`);
                     rows1.push(row(lab, `${x} ${unit}${raw ? ` (${raw})` : ''}`, n, bad));
                 });
-                if (enlarged) { big.push(ch); bigVals.push(...vals); } else okVals.push(...vals);
+                if (enlarged) big.push({ ...ch, vals }); else okVals.push(...vals);
             });
+            // Jama ze stopniem (RV, RA, LA) lub dopiskiem – osobne zdanie składowe; pozostałe powiększone – wspólne
+            const adj = ch => ch.fem ? 'powiększona' : 'powiększony';
+            const graded = big.filter(ch => ch.grade || ch.suffix), plain = big.filter(ch => !ch.grade && !ch.suffix);
+            const clauses = [
+                ...graded.map(ch => `${ch.grade ? ch.grade + ' ' : ''}${adj(ch)} ${ch.name}${ch.suffix || ''}`),
+                plain.length && `${adj(plain[0])} ${listPL(plain.map(ch => ch.name))}`
+            ].filter(Boolean);
+            const R1 = rvSizeEval(c), RA1 = raSizeEval(c), LA1 = laSizeEval(c), af = ['af', 'af-lbbb'].includes(d.rhythm);
             list.push({
                 key: 'size',
                 text: big.length
-                    ? `${big[0].fem ? 'Powiększona' : 'Powiększony'} ${listPL(big.map(ch => ch.name))}${par(bigVals)}${okVals.length ? `; pozostałe jamy nieposzerzone${par(okVals)}` : ''}.`
-                    : `Serce wielkości prawidłowej${par(okVals)}.`,
-                rows: rows1,
+                    ? `${cap(clauses.join('; '))}${okVals.length ? '; pozostałe jamy nieposzerzone' : ''}.`
+                    : 'Serce wielkości prawidłowej.',
+                rows: [...rows1, ...bsaRows],
                 note: rows1.every(r => r.v == null)
-                    ? 'Nie podano opcjonalnych pomiarów jam (RAA, LAA, LAV, RVIT, EDV) – zdanie domyślne.'
-                    : (c.lavi || c.edvi) ? `Indeksacja do BSA ${F(c.bsa, 2)} m² (DuBois). LAVi i EDVi (norma dla płci ${c.sex}) wg ASE/EACVI [1].` : ''
+                    ? ['Nie podano pomiarów jam (RAA, LAV, RV podstawny, EDV) – zdanie domyślne.', bsaNote].filter(Boolean).join(' ')
+                    : [bsaNote, 
+                        c.edvi ? `EDVi (norma dla płci ${c.sex}) wg ASE/EACVI [1].` : '',
+                        LA1.measured || d.la != null ? `Lewy przedsionek wg CQ 2015 [1] (próg przyjęty w konsensusie EACVI/EHRA 2025 [33]): decyduje objętość indeksowana do BSA – LAVi, metoda dysków biplane ` +
+                            `(norma ≤${NORM.lavi[0]} ml/m², łagodne ${NORM.lavi[0] + 1}–${NORM.lavi[1]}, umiarkowane ${NORM.lavi[1] + 1}–${NORM.lavi[2]}, znaczne ≥${NORM.lavi[2] + 1} ml/m²). ` +
+                            `Wymiar przednio-tylny w PLAX tylko przesiewowo (norma ≤${NORM.laAp.K} mm K, ≤${NORM.laAp.M} mm M [1]) – zaniża wielkość LA, bo przedsionek powiększa się asymetrycznie [1, 33]; ` +
+                            'indeksu wymiaru do BSA nie stosujemy (mm/m² – wymiarowo niespójny, przy dużym BSA fałszywie „w normie”).' : '',
+                        LA1.gV === 1 ? `Stopień łagodny (${NORM.lavi[0] + 1}–${NORM.lavi[1]} ml/m²) częściowo pokrywa się z wartościami prawidłowymi: ${NORM.lavi[0]} ml/m² to próg konsensusowy i rokowniczy, a nie granica statystyczna – ` +
+                            '95. centyl LAVi (metoda dysków) wynosi ok. 42 / 41 / 40 ml/m² w wieku 20–39 / 40–60 / 60–80 lat [35], a ok. 10% zdrowych ma LAVi >34, 5% – >37 ml/m² [36]. ' +
+                            'Łagodne powiększenie LA interpretować w kontekście klinicznym (sportowcy, stany wysokiego rzutu, AF, wady zastawki mitralnej) [33, 35].' : '',
+                        LA1.incons ? `Wymiar AP przekracza próg przy LAVi w normie – niespójność kryteriów, do kontroli; najczęstsza przyczyna to skrócenie LA w projekcjach koniuszkowych.` : '',
+                        LA1.ell ? `Otyłość (BMI ≥30): BSA rośnie z masą tkanki tłuszczowej, a wymiary LA nie – LAVi może zaniżać wielkość LA [36]. Dodatkowo LAV metodą elipsoidy (π/6 × AP × wymiar długi × poprzeczny) ` +
+                            `indeksowana do wzrostu² – próg ESC 2024 [3]: >${F(NORM.laEllH.M, 1)} ml/m² (M), >${F(NORM.laEllH.K, 1)} ml/m² (K), z populacji, w której objętość liczono tą metodą [7]. ` +
+                            'Elipsoida zaniża objętość względem metody dysków – progu nie stosować do LAVi i odwrotnie. Bez stopniowania; wniosek tylko przy LAVi w normie.' : '',
+                        af && LA1.measured ? 'Migotanie przedsionków: progi wielkości LA nie są ważne diagnostycznie ani rokowniczo [33] – LA powiększa się także wtórnie do arytmii; w ocenie HFpEF w AF próg LAVi wynosi >40 ml/m² [37].' : '',
+                        R1 ? `Prawa komora wg ASE 2025 [28]. Bez otyłości decyduje wartość indeksowana do BSA (≤${NORM.rvBaseI[0]} mm/m², pole ≤${NORM.rvEdaI[0]} cm²/m²) – ` +
+                            'po indeksacji górna granica jest taka sama u kobiet i mężczyzn [32], a próg bezwzględny (≤40 mm) u osób dużych daje fałszywe poszerzenia. ' +
+                            'Przy BMI ≥30 lub bez BSA – wartość bezwzględna LUB indeksowana (tkanka tłuszczowa zawyża BSA i zaniża indeks). ' +
+                            `Stopnie wymiaru: łagodne ${NORM.rvBase[0] + 1}–${NORM.rvBase[1]} mm / ${NORM.rvBaseI[0] + 1}–${NORM.rvBaseI[1]} mm/m², umiarkowane ${NORM.rvBase[1] + 1}–${NORM.rvBase[2]} mm / ${NORM.rvBaseI[1] + 1}–${NORM.rvBaseI[2]} mm/m², znaczne ≥${NORM.rvBase[2] + 1} mm / ≥${NORM.rvBaseI[2] + 1} mm/m². ` +
+                            'Pole RV dzielone przez BSA jest wymiarowo spójne (cm²/m²) – rozstrzyga, gdy przekroczony jest tylko próg bezwzględny wymiaru, a RV ≥ ⅔ LV.' : '',
+                        R1?.absOnly ? `Wymiar podstawny przekracza tylko próg bezwzględny, po indeksacji w normie – niespójność kryteriów, sam nie daje wniosku${d.rvLv ? ` (${RV_LV[d.rvLv]})` : ''}.` : '',
+                        R1?.high && R1.anyIdx && R1.gI && !R1.gA ? 'Spełnione jedno kryterium: przekroczona wartość indeksowana, wartość bezwzględna w normie – ocena echokardiografisty.' : '',
+                        R1?.high && R1.anyIdx && R1.gA && !R1.gI ? 'Spełnione jedno kryterium: przekroczona wartość bezwzględna (otyłość zaniża indeks) – ocena echokardiografisty.' : '',
+                        R1?.high && !R1.anyIdx && R1.gI && !R1.gA ? 'Przekroczona wartość indeksowana przy wymiarze bezwzględnym w normie – ocena echokardiografisty.' : '',
+                        RA1 ? `Prawy przedsionek wg ASE 2025 [28]: decyduje objętość indeksowana do BSA (RAVi, metoda dysków w jednej płaszczyźnie; norma ≤${NORM.ravi[0]} ml/m², ` +
+                            `łagodne ${NORM.ravi[0] + 1}–${NORM.ravi[1]}, umiarkowane ${NORM.ravi[1] + 1}–${NORM.ravi[2]}, znaczne ≥${NORM.ravi[2] + 1}); bez objętości – pole (norma ≤${NORM.raa[0]} cm², ` +
+                            `łagodne ${NORM.raa[0] + 1}–${NORM.raa[1]}, umiarkowane ${NORM.raa[1] + 1}–${NORM.raa[2]}, znaczne ≥${NORM.raa[2] + 1}); przy otyłości – wyższy stopień z obu. ` +
+                            'Powiększenie RA bywa u zdrowych (sportowcy, mężczyźni) także po indeksacji – za patologią przemawiają kontekst kliniczny, istotna niedomykalność trójdzielna, podwyższone RAP.' : ''].filter(Boolean).join(' ')
             });
 
             // 2. Kurczliwość odcinkowa
@@ -1864,15 +2264,33 @@
                 });
             }
 
+            // 2a. Funkcja skurczowa RV – tylko FAC we wniosku (TAPSE i S' są w opisie zastawki trójdzielnej)
+            const Fn = rvFuncEval(c);
+            if (Fn.low || Fn.longOnly) list.push({
+                key: 'rvf',
+                text: Fn.low ? `${FAC_GRADES[Fn.g]} dysfunkcja skurczowa prawej komory.`
+                    : `Obniżona funkcja podłużna prawej komory przy zachowanej frakcji skracania pola${d.postop ? ' – stan po otwarciu worka osierdziowego' : ''}.`,
+                rows: [
+                    row('TAPSE', d.tapse != null ? `${d.tapse} mm` : null, `>${NORM.tapse} mm`, d.tapse != null ? JUDGE.tapse(d.tapse) : undefined),
+                    row("TDI S'", d.sPrime != null ? `${F(d.sPrime, 1)} cm/s` : null, `>${F(NORM.sPrime, 1)} cm/s`, d.sPrime != null ? JUDGE.sPrime(d.sPrime) : undefined),
+                    row('FAC', `${Fn.fac}%`, `>${NORM.fac[0]}%`, Fn.low),
+                    row('RV EDA / ESA', `${F(d.rvEda, 1)} / ${F(d.rvEsa, 1)} cm²`)
+                ],
+                note: `FAC = (EDA − ESA) / EDA. Stopnie wg ASE 2025 [28]: łagodna ${NORM.fac[1] + 1}–${NORM.fac[0]}%, umiarkowana ${NORM.fac[2] + 1}–${NORM.fac[1]}%, ciężka ≤${NORM.fac[2]}%. ` +
+                    'TAPSE i S\' opisują tylko ruch podłużny pierścienia; FAC obejmuje też skurcz włókien okrężnych (bez drogi odpływu). ' +
+                    'Obniżona funkcja podłużna przy zachowanej FAC bywa typowa: po operacji kardiochirurgicznej z otwarciem osierdzia (TAPSE spada o ok. 40% i pozostaje obniżona przy zachowanej frakcji wyrzutowej RV), ' +
+                    'we wczesnym nadciśnieniu płucnym (kompensacja włókien okrężnych), po zabiegach na zastawce trójdzielnej. ' +
+                    'Przy istotnej niedomykalności trójdzielnej przeciążenie objętościowe może zawyżać TAPSE i FAC.'
+            });
+
             // 3. Przerost / geometria LV – ocena podstawowa wg BSA (ze stopniem); przy BMI ≥30 dodatkowo LVM/wzrost^2.7 (ESC 2024),
             //    który zmienia wniosek tylko wtedy, gdy wg BSA nie ma przerostu, a wg wzrostu jest. Ocena na wartościach zaokrąglonych.
             const L = lvhEval(c);
             if (L) {
                 const { lim, lvmi, rwt, lvmiHigh, rwtHigh, htShown, htLim, htHigh, htOnly, mild, mod, grade } = L;
-                const vals = `LVMI ${lvmi} g/m², RWT ${F(rwt, 2)}`;
                 list.push({
                     key: 'lvh',
-                    text: `${L.label} (${htOnly ? `LVM/wzrost^2.7 ${c.r.lvmH} g/m^2.7; ` : ''}${vals}).`,
+                    text: `${L.label}.`,
                     rows: [
                         row('LVMI (wg BSA)', `${lvmi} g/m²`, `≤${lim} g/m² (${c.sex})`, lvmiHigh),
                         ...(htShown ? [row('LVM/wzrost^2.7', `${c.r.lvmH} g/m^2.7`, `≤${htLim} g/m^2.7 (${c.sex})`, htHigh)] : []),
@@ -1896,7 +2314,7 @@
             if (c.eE != null && c.ePrimeLim) {
                 const lim = c.ePrimeLim;
                 const ePrimeOk = !JUDGE.ePrimeLow(d.ePrimeMed, lim.med) && !JUDGE.ePrimeLow(d.ePrimeLat, lim.lat);
-                const laHigh = c.lavi != null ? JUDGE.over(c.lavi, NORM.lavi) : JUDGE.over(d.laa, NORM.laa, 1);
+                const laHigh = c.lavi != null && c.r.lavi > NORM.lavi[0];
                 const crit = [JUDGE.eE(c), laHigh, JUDGE.trv(d.trv)].filter(Boolean).length;
                 const supra = ePrimeOk && c.r.ea >= NORM.ea;
                 list.push({
@@ -1907,16 +2325,14 @@
                     rows: [
                         row("e' medialny", `${d.ePrimeMed} cm/s`, `≥${lim.med} cm/s`, JUDGE.ePrimeLow(d.ePrimeMed, lim.med)),
                         row("e' lateralny", `${d.ePrimeLat} cm/s`, `≥${lim.lat} cm/s`, JUDGE.ePrimeLow(d.ePrimeLat, lim.lat)),
-                        row('E/A', c.ea ? F(c.ea, 2) : null, `<${NORM.ea}`, c.ea ? c.r.ea >= NORM.ea : undefined),
-                        row("E/e' średnie", F(c.eE, 1), `≤${NORM.eE}`, JUDGE.eE(c)),
-                        c.lavi == null && d.laa != null
-                            ? row('LAA (brak LAVi)', `${d.laa} cm²`, `≤${NORM.laa} cm²`, laHigh)
-                            : row('LAVi', c.lavi != null ? `${c.r.lavi} ml/m²` : null, `≤${NORM.lavi} ml/m²`, c.lavi != null ? laHigh : undefined),
+                        row('E/A', c.ea ? F(c.ea, PREC.ea) : null, `<${NORM.ea}`, c.ea ? c.r.ea >= NORM.ea : undefined),
+                        row("E/e' średnie", F(c.eE, PREC.eE), `≤${NORM.eE}`, JUDGE.eE(c)),
+                        row('LAVi', c.lavi != null ? `${c.r.lavi} ml/m²` : null, `≤${NORM.lavi[0]} ml/m²`, c.lavi != null ? laHigh : undefined),
                         row('TRV', d.trv ? `${d.trv} m/s` : null, `≤${NORM.trv} m/s`, d.trv ? JUDGE.trv(d.trv) : undefined)
                     ],
                     note: ePrimeOk
                         ? `e' w normie dla wieku ${lim.label} i płci ${c.sex} → rozstrzyga E/A (≥${NORM.ea} = wypełnianie supranormalne).`
-                        : `e' obniżone dla wieku ${lim.label} i płci ${c.sex} → kryteria podwyższonego ciśnienia napełniania: ${crit}/3 (E/e' >${NORM.eE}, LAVi >${NORM.lavi} lub LAA >${NORM.laa}, TRV >${NORM.trv}); ≥2 = podwyższone.`
+                        : `e' obniżone dla wieku ${lim.label} i płci ${c.sex} → kryteria podwyższonego ciśnienia napełniania: ${crit}/3 (E/e' >${NORM.eE}, LAVi >${NORM.lavi[0]}, TRV >${NORM.trv}); ≥2 = podwyższone.`
                 });
             }
 
@@ -1987,14 +2403,17 @@
                 const isDil = k => k === 'arch' ? archDil : dil(k);
                 const v = k => k === 'arch' ? `${d.arch} mm` : zs(k);
                 const nm = (k, i, f) => i && k === 'arch' ? LV.arch[f === 'gen' ? 'shortGen' : 'short'] : LV[k][f];   // „…i łuk” po innych poziomach
-                const okGroup = (ks, note) => ks.length === 1
-                    ? `${LV[ks[0]].nom} ${LV[ks[0]].ok}${note} (${v(ks[0])})`
-                    : `${listPL(ks.map((k, i) => nm(k, i, 'nom')))} nieposzerzone${note} (${ks.map(k => k === 'arch' ? `łuk ${v(k)}` : `${LV[k].abbr} ${v(k)}`).join('; ')})`;
+                // we wnioskach tylko z-score (wyjątek od zasady „bez liczb”); łuk – bez nomogramu, więc bez liczby
+                const okGroup = (ks, note) => {
+                    const zk = ks.filter(k => k !== 'arch');
+                    const vals = !zk.length ? '' : ks.length === 1 ? ` (${v(zk[0])})` : ` (${zk.map(k => `${LV[k].abbr} ${v(k)}`).join('; ')})`;
+                    return ks.length === 1 ? `${LV[ks[0]].nom} ${LV[ks[0]].ok}${note}${vals}` : `${listPL(ks.map((k, i) => nm(k, i, 'nom')))} nieposzerzone${note}${vals}`;
+                };
                 const dilKs = segs.filter(isDil);
                 const okZ = segs.filter(k => k !== 'arch' && !isDil(k) && !(k === 'sov' && sovHt));
                 const okArch = segs.includes('arch') && !archDil;
                 const parts = [];
-                if (dilKs.length) parts.push(`poszerzenie ${listPL(dilKs.map((k, i) => `${nm(k, i, 'gen')} (${v(k)})`))}`);
+                if (dilKs.length) parts.push(`poszerzenie ${listPL(dilKs.map((k, i) => `${nm(k, i, 'gen')}${k === 'arch' ? '' : ` (${v(k)})`}`))}`);
                 if (sovHt) parts.push(`indeksowany względem BSA wymiar korzenia aorty w granicach normy (${zs('sov')})`);
                 // relNote dotyczy tylko z-score – łuk oceniany bezwzględnie, więc wtedy osobno
                 if (relNote && okZ.length && okArch) parts.push(okGroup(okZ, relNote), okGroup(['arch'], ''));
@@ -2079,18 +2498,20 @@
                 });
             }
 
-            // 8. IVC
-            if (has('ivc') && d.ivcCollapse != null) {
-                const ivcBig = JUDGE.ivc(d.ivc);
-                list.push({
-                    key: 'ivc',
-                    text: `Żyła główna dolna ${ivcBig ? 'poszerzona' : 'nieposzerzona'} (${d.ivc} mm), ${d.ivcCollapse ? 'podatna' : 'niepodatna'} oddechowo.`,
-                    rows: [
-                        row('IVC', `${d.ivc} mm`, `≤${NORM.ivc} mm`, ivcBig),
-                        row('Zapadalność ≥50% na wdechu', yn(d.ivcCollapse), 'tak', !d.ivcCollapse)
-                    ]
-                });
-            }
+            // 8. IVC i szacowane ciśnienie w prawym przedsionku (ASE 2025) – bez liczby we wniosku (RAP w „Pomiarach”)
+            const P = rapEval(d);
+            if (P) list.push({
+                key: 'ivc',
+                text: `Żyła główna dolna ${P.big ? 'poszerzona' : 'nieposzerzona'}, ${P.col ? 'podatna' : 'niepodatna'} oddechowo – szacowane ciśnienie w prawym przedsionku ${P.label}.`,
+                rows: [
+                    row('IVC', `${d.ivc} mm`, `≤${NORM.ivc} mm`, P.big),
+                    row('Zapadalność ≥50% (sniff / spokojny oddech)', yn(P.col), 'tak', !P.col),
+                    row('Szacowane RAP', `${P.rap} mmHg`, '3 mmHg', P.k !== 'norm')
+                ],
+                note: `ASE 2025 [28]: IVC ≤${NORM.ivc} mm i zapadalność ≥50% → RAP 3 mmHg; IVC >${NORM.ivc} mm i zapadalność <50% → 15 mmHg; pozostałe układy – nieokreślone, wartość pośrednia 8 mmHg ` +
+                    '(do weryfikacji wskaźnikami dodatkowymi: przepływ w żyłach wątrobowych, wybrzuszenie IAS do LA, E/e\' trójdzielne >6, powiększenie RA). ' +
+                    'Pomiar w projekcji podżebrowej, w końcu wydechu, 0,5–3 cm od ujścia do RA. Poszerzona IVC bywa prawidłowa u młodych, sportowców i w ciąży; u wentylowanych mechanicznie zapadalność nie pozwala oceniać RAP.'
+            });
 
             // 9. IAS
             if (d.iasLeak != null) list.push({
@@ -2144,11 +2565,11 @@
         const PLAUSIBLE = {
             age: [15, 110], height: [120, 220], weight: [30, 250],
             rv: [10, 70], ivs: [4, 40], lvedd: [20, 100], pwd: [4, 35], ao: [15, 90], sov: [15, 90], stj: [15, 90], la: [15, 100],
-            act: [30, 250], 'pa-width': [10, 70],
-            trv: [1, 7], tapse: [3, 40], raa: [5, 60], rvit: [15, 80],
+            act: [30, 250], 'pa-width': [10, 70], 'rvot-dist': [10, 60],
+            trv: [1, 7], tapse: [3, 40], 's-prime': [2, 30], 'rv-eda': [5, 60], 'rv-esa': [2, 50], raa: [5, 60], rav: [10, 300], 'rv-base': [15, 80],
             'av-vmax': [0.5, 7], 'av-grad-max': [1, 200], 'av-grad-mean': [1, 120],
             'e-wave': [20, 200], 'a-wave': [10, 200], 'e-prime-med': [1, 30], 'e-prime-lat': [1, 30],
-            laa: [5, 70], lav: [10, 400], lvef: [5, 90], edv: [30, 600], ivc: [3, 45], arch: [12, 80]
+            lav: [10, 400], 'la-long': [20, 110], 'la-trans': [15, 100], lars: [3, 80], lvef: [5, 90], edv: [30, 600], ivc: [3, 45], arch: [12, 80]
         };
         // Pole poza normą – te same kryteria (JUDGE) co we wnioskach; zwraca tekst dymku albo null
         const sexLabel = c => c.sex === 'M' ? 'mężczyźni' : 'kobiety';
@@ -2156,10 +2577,59 @@
             ao: c => aoCheck(c, 'aa'),
             sov: c => aoCheck(c, 'sov'),
             arch: (c, d) => c.sex && JUDGE.over(d.arch, NORM.arch[c.sex]) ? `Norma ≤${NORM.arch[c.sex]} mm (${sexLabel(c)}, część środkowa łuku). Wymiar łuku w TTE jest orientacyjny.` : null,
-            raa: (c, d) => JUDGE.over(d.raa, NORM.raa, 1) ? `Norma ≤${NORM.raa} cm².` : null,
-            laa: (c, d) => JUDGE.over(d.laa, NORM.laa, 1) ? `Norma ≤${NORM.laa} cm².` : null,
-            rvit: (c, d) => JUDGE.over(d.rvit, NORM.rvit, 1) ? `Norma ≤${NORM.rvit} mm.` : null,
-            lav: c => c.lavi != null && JUDGE.over(c.lavi, NORM.lavi) ? `LAVi ${c.r.lavi} ml/m² – norma ≤${NORM.lavi} ml/m².` : null,
+            raa: (c, d) => {
+                const E = raSizeEval(c);
+                if (!E?.gA) return null;
+                return `${F(d.raa, 1)} cm² (norma ≤${NORM.raa[0]} cm²)` + (E.byVol && !JUDGE.obese(c) ? ' – o wielkości RA decyduje RAVi.' : ` – ${RV_GRADES[E.gA]} powiększony prawy przedsionek.`);
+            },
+            rav: c => {
+                const E = raSizeEval(c);
+                return E?.gV ? `RAVi ${E.vi} ml/m² (norma ≤${NORM.ravi[0]} ml/m²) – ${RV_GRADES[E.gV]} powiększony prawy przedsionek.` : null;
+            },
+            la: (c, d) => JUDGE.laAp(d.la, c.sex) && d.lav == null ? `LA ${d.la} mm (norma ≤${NORM.laAp[c.sex]} mm, ${sexLabel(c)}). Wymiar AP zaniża wielkość LA – zmierz objętość LA metodą dysków biplane (krok 4), wymagana.` : null,
+            rv: (c, d) => JUDGE.rvotPlax(d.rv) && d.rvBase == null ? `RVOT PLAX ${d.rv} mm (norma ≤${NORM.rvotPlax} mm). Zmierz wymiar podstawny RV w projekcji koniuszkowej skupionej na RV (krok 4).` : null,
+            'rvot-dist': (c, d) => JUDGE.rvotDist(d.rvotDist) && d.paWidth == null ? `RVOT dystalny ${d.rvotDist} mm (norma ≤${NORM.rvotDist} mm). Zmierz szerokość pnia płucnego – pole wymagane.` : null,
+            'pa-width': (c, d) => JUDGE.pa(d.paWidth) ? `${d.paWidth} mm (norma ≤${NORM.pa[0]} mm, ASE 2025) – pień płucny ${paGrade(d.paWidth)} poszerzony. Pień >${NORM.pa[0]} mm – jedna z cech nadciśnienia płucnego (ESC/ERS 2022).` : null,
+            tapse: (c, d) => JUDGE.tapse(d.tapse) ? `TAPSE ${d.tapse} mm (norma >${NORM.tapse} mm, ASE 2025). ` + (d.sPrime == null ? "Zmierz TDI S' – pole wymagane."
+                : !JUDGE.sPrime(d.sPrime) ? "S' w normie – rozbieżność, sprawdź oba pomiary." : c.fac == null ? "S' także obniżone – zmierz pola RV (FAC), wymagane." : '') : null,
+            's-prime': (c, d) => JUDGE.sPrime(d.sPrime) ? `S' ${F(d.sPrime, 1)} cm/s (norma >${F(NORM.sPrime, 1)} cm/s, ASE 2025).` : null,
+            'rv-base': (c, d) => {
+                const E = rvSizeEval(c);
+                if (!E || d.rvBase == null) return null;
+                if (E.absOnly) return `${E.v} mm (>${NORM.rvBase[0]} mm), ale po indeksacji do BSA w normie (${E.i} mm/m², ≤${NORM.rvBaseI[0]}) – niespójność kryteriów, do kontroli. ` +
+                    (d.rvLv == null ? 'Oceń RV/LV (wymagane). Sportowiec?' : d.rvLv === 'lt' ? `${RV_LV.lt} – bez wniosku o poszerzeniu (adaptacja? sportowiec?).` :
+                        E.ea == null ? `${RV_LV[d.rvLv]} – zmierz pole RV (EDA), wymagane.` : 'O wielkości RV rozstrzyga pole RV (EDA).');
+                if (!E.gLin) return null;
+                const parts = [E.gA ? `${E.v} mm (norma ≤${NORM.rvBase[0]} mm)` : '', E.gI ? `${E.i} mm/m² (norma ≤${NORM.rvBaseI[0]} mm/m²)` : ''].filter(Boolean);
+                return `${parts.join(', ')} – ${RV_GRADES[E.gLin]} powiększona prawa komora.${d.rvLv == null ? ' Oceń RV/LV (wymagane).' : ''}`;
+            },
+            // RV/LV ≥ ⅔ przy nieposzerzonej RV – niespójność (bez zdania we wnioskach)
+            'rv-lv': (c, d) => {
+                if (!['mid', 'ge'].includes(d.rvLv)) return null;
+                const E = rvSizeEval(c);
+                if (E?.high || (E?.absOnly && E.ea == null)) return null;   // poszerzenie albo „szara strefa” (EDA i tak wymagane)
+                return `${RV_LV[d.rvLv]} przy prawidłowej wielkości RV – niespójność. ` +
+                    (d.rvEda == null ? 'Potwierdź pole RV (EDA).' : 'Pole RV też w normie – sprawdź pomiary i wielkość LV.');
+            },
+            'rv-eda': c => {
+                const E = rvSizeEval(c);
+                if (!E?.gArea) return null;
+                const parts = [E.anyIdx && E.gEA ? `${F(E.ea, 1)} cm² (norma <${NORM.rvEda[0] + 1} cm²)` : '', E.gEI ? `${E.ei} cm²/m² (norma <${NORM.rvEdaI[0] + 1} cm²/m²)` : ''].filter(Boolean);
+                return `${parts.join(', ')} – ${RV_GRADES[E.gArea]} powiększona prawa komora.`;
+            },
+            'rv-esa': (c, d) => {
+                if (d.rvEda != null && d.rvEsa != null && d.rvEsa >= d.rvEda) return 'ESA nie może być większe ani równe EDA – sprawdź wpis.';
+                const Fn = rvFuncEval(c);
+                return Fn.low ? `FAC ${Fn.fac}% (norma >${NORM.fac[0]}%) – ${low(FAC_GRADES[Fn.g])} dysfunkcja skurczowa prawej komory.` : null;
+            },
+            lav: (c, d) => {
+                const E = laSizeEval(c);
+                if (E.vi == null) return null;
+                if (E.gV) return `LAVi ${E.vi} ml/m² (norma ≤${NORM.lavi[0]} ml/m²) – ${RV_GRADES[E.gV]} powiększony lewy przedsionek.`;
+                const ellHint = E.obese && !E.ell ? ' BMI ≥30 – indeksacja do BSA może zaniżać wielkość LA: zmierz LAV metodą elipsoidy („+ elipsoida”).' : '';
+                if (E.incons) return `LAVi ${E.vi} ml/m² w normie przy wymiarze AP ${d.la} mm (>${NORM.laAp[c.sex]} mm) – niespójność kryteriów, do kontroli. Sprawdź, czy LA nie jest skrócony w projekcjach koniuszkowych.` + ellHint;
+                return ellHint ? `LAVi ${E.vi} ml/m² w normie.` + ellHint : null;
+            },
             lvedd: c => lvSizeEval(c)?.msg || null,
             ivs: c => JUDGE.asym(c) ? `IVS ${studyData.ivs} mm, IVS/PWd ${F(c.ivsPwd, 2)} (≥${F(NORM.ivsPwd, 1)}) – asymetryczny przerost?` : null,
             edv: c => c.edvi != null && c.sex && JUDGE.over(c.edvi, NORM.edvi[c.sex]) ? `EDVi ${c.r.edvi} ml/m² – norma ≤${NORM.edvi[c.sex]} ml/m² (${sexLabel(c)}).` : null,
@@ -2229,6 +2699,23 @@
                 ui.bubble.classList.toggle('check', check);
                 if (msg) ui.bubble.textContent = fmt(msg); else ui.bubble.hidden = true;
             });
+            $('rv-base-req').textContent = rvBaseRequired() ? '(wymagane – poszerzony RVOT PLAX)' : '(opcjonalne)';
+            $('s-prime-req').textContent = sPrimeRequired() ? '(wymagane – obniżona TAPSE)' : '';
+            // Pole wymagane przez przesiew otwiera się od razu i nie da się go zamknąć (bez „✕ …”)
+            const lvReq = rvLvRequired(), edaReq = edaRequired(), facReq = facRequired();
+            $('rv-lv-req').textContent = lvReq ? '(wymagane – RV podstawny poza normą)' : '';
+            $('rv-eda-req').textContent = facReq ? '(wymagane – FAC)' : edaReq ? '(wymagane – rozstrzyga o wielkości RV)' : '';
+            $('rv-esa-req').textContent = facReq ? '(wymagane – FAC)' : '';
+            const lavReq = lavRequired();
+            $('lav-req').textContent = lavReq ? `(wymagane – LA w PLAX >${NORM.laAp[sexNow()]} mm)` : '– ✕, jeśli niemierzalna';
+            [['s-prime', sPrimeRequired()], ['pa-width', paRequired()], ['rv-lv', lvReq], ['rv-area', edaReq || facReq], ['lav', lavReq]].forEach(([k, req]) => {
+                if (req) setPill(k, true);
+                $(k + '-del').hidden = req;
+            });
+            // „+ elipsoida” tylko przy BMI ≥30 i LAVi nieposzerzonym; spadek BMI <30 zamyka i czyści pola
+            const ell = ellShown();
+            if (!JUDGE.obese(c) && !$('la-ell-group').hidden) return setPill('la-ell', false);   // setPill odświeża ponownie
+            $('la-ell-add').hidden = !ell || !$('la-ell-group').hidden;
             renderCalcBoxes(c);
         }
 
@@ -2241,7 +2728,20 @@
                 `<span class="calc-res">${L.label}</span>` + sizeRes, L.abnormal || S?.pending ? 'warn' : 'ok');
             else if (c.rwt != null) box('calc-lv', `<span class="calc-val">RWT ${F(c.rwt, 2)}</span><span class="calc-res">LVMI – uzupełnij płeć, wzrost i masę ciała (krok 1)</span>`, '');
             else box('calc-lv', '');
-            if (c.eE != null) box('calc-ee', `<span class="calc-val">E/e' średnie ${F(c.eE, 1)}</span><span class="calc-res">${JUDGE.eE(c) ? `>${NORM.eE} – podwyższone` : `norma ≤${NORM.eE}`}</span>`,
+            const P = rapEval(studyData);
+            box('calc-rap', P && `<span class="calc-val">Szacowane RAP ${P.rap} mmHg</span><span class="calc-res">Ciśnienie w RA ${P.label}</span>`, P?.k === 'norm' ? 'ok' : 'warn');
+            const E = rvSizeEval(c), Fn = rvFuncEval(c);
+            const rvVals = [E?.ea != null && c.r.rvEdaI != null && `EDA/BSA ${E.ei} cm²/m²`, Fn.fac != null && `FAC ${Fn.fac}%`].filter(Boolean).join(' · ');
+            const rvRes = [E?.gArea ? `${cap(RV_GRADES[E.gArea])} powiększona prawa komora` : '', Fn.low ? `${FAC_GRADES[Fn.g]} dysfunkcja skurczowa RV`
+                : Fn.longOnly ? `Obniżona funkcja podłużna przy zachowanej FAC${studyData.postop ? ' – stan po otwarciu osierdzia' : ''}` : ''].filter(Boolean).join('; ');
+            $('rv-postop').hidden = !Fn.longOnly;
+            box('calc-rv', rvVals && `<span class="calc-val">${rvVals}</span>${rvRes ? `<span class="calc-res">${rvRes}</span>` : ''}`, rvRes ? 'warn' : 'ok');
+            const LE = laSizeEval(c);
+            box('calc-la-ell', $('la-ell-group').hidden ? '' : studyData.la == null ? '<span class="calc-res">Uzupełnij wymiar AP lewego przedsionka (PLAX, krok 2).</span>'
+                : !LE.ell ? '' : `<span class="calc-val">LAV (elipsoida) ${LE.ell.v} ml · LAV/wzrost² ${F(LE.ell.h, 1)} ml/m²</span>` +
+                    `<span class="calc-res">${LE.ell.high ? `>${F(LE.ell.lim, 1)} ml/m² (${c.sex}) – lewy przedsionek powiększony w indeksacji do wzrostu` : `norma ≤${F(LE.ell.lim, 1)} ml/m² (${c.sex})`}</span>`,
+                LE.ell?.high ? 'warn' : LE.ell ? 'ok' : '');
+            if (c.eE != null) box('calc-ee', `<span class="calc-val">E/e' średnie ${F(c.eE, PREC.eE)}</span><span class="calc-res">${JUDGE.eE(c) ? `>${NORM.eE} – podwyższone` : `norma ≤${NORM.eE}`}</span>`,
                 JUDGE.eE(c) ? 'warn' : 'ok');
             else box('calc-ee', '');
         }
@@ -2254,16 +2754,33 @@
             conclusions = built.list;
             const join = (parts, sep) => parts.filter(Boolean).join(sep);
             const val = (label, key, unit) => d[key] != null ? `${label} ${d[key]}${unit === '%' ? '' : ' '}${unit}` : '';   // spacja przed jednostką (bez niej tylko %)
+            // wartość indeksowana (precyzja z PREC); bez BSA – wartość bezwzględna
+            const idx = (label, v, unit, rawLabel, key, rawUnit) => v != null ? `${label} ${F(v, 0)} ${unit}` : val(rawLabel, key, rawUnit);
+            // aorta: wymiar bezwzględny i z-score (wyjątek – oba wpływają na postępowanie)
+            const aoVal = (label, key, lvl) => d[key] == null ? '' : `${label} ${d[key]} mm${c.aorta[lvl] ? ` (z-score ${F(c.aorta[lvl].z, PREC.z)})` : ''}`;
 
+            const paDims = d.paWidth == null ? '' : JUDGE.pa(d.paWidth) ? `pień płucny ${paGrade(d.paWidth)} poszerzony (${d.paWidth} mm)` : `szerokość pnia ${d.paWidth} mm`;
             const texts = {
-                wymiary: join([`${RHYTHM[d.rhythm] || RHYTHM.sinus}.`, join([
-                    val('RV', 'rv', 'mm'), val('IVS', 'ivs', 'mm'), val('LVEDD', 'lvedd', 'mm'), val('PWd', 'pwd', 'mm'),
-                    val('Ao asc', 'ao', 'mm'), val('SoV', 'sov', 'mm'), val('STJ', 'stj', 'mm'), val('Łuk aorty', 'arch', 'mm'), val('LA', 'la', 'mm'), val('EF', 'lvef', '%')
-                ], '; ')], ' '),
+                // Pomiary – wiersz na strukturę (pusty wiersz pomijany). Zasada: gdy jest wartość indeksowana – tylko indeks;
+                // wyjątki, gdy wartość bezwzględna wpływa na postępowanie / ocenę: aorta (mm + z-score), RV podstawny (mm + mm/m²)
+                wymiary: join([join([`${RHYTHM[d.rhythm] || RHYTHM.sinus}.`, c.bsa != null && `BSA ${F(c.bsa, 2)} m².`], ' '), ...[
+                    ['Prawy przedsionek', [val('pole', 'raa', 'cm²'), idx('RAVi', c.ravi, 'ml/m²', 'RAV', 'rav', 'ml'), val('IVC', 'ivc', 'mm'),
+                        d.ivcCollapse != null && `podatność ${d.ivcCollapse ? '≥50%' : '<50%'}`, rapEval(d) && `RAP ${rapEval(d).rap} mmHg`]],
+                    ['Lewy przedsionek', [val('LA', 'la', 'mm'), idx('LAVi', c.lavi, 'ml/m²', 'LAV', 'lav', 'ml'),
+                        laSizeEval(c).ell && `LAV/wzrost² ${F(c.r.laEllH, 1)} ml/m² (elipsoida)`, val('LARS', 'lars', '%')]],
+                    ['Prawa komora', [val('RVOT PLAX', 'rv', 'mm'), val('RVOT dystalny', 'rvotDist', 'mm'),
+                        d.rvBase != null && `RV podstawny ${d.rvBase} mm${c.rvBaseI != null ? ` (${c.r.rvBaseI} mm/m²)` : ''}`,
+                        idx('EDAi', c.rvEdaI, 'cm²/m²', 'EDA', 'rvEda', 'cm²'), idx('ESAi', c.rvEsaI, 'cm²/m²', 'ESA', 'rvEsa', 'cm²'), c.fac != null && `FAC ${c.r.fac}%`,
+                        d.rvLv && RV_LV[d.rvLv]]],
+                    ['Lewa komora', [val('IVS', 'ivs', 'mm'), val('LVEDD', 'lvedd', 'mm'), val('PWd', 'pwd', 'mm'),
+                        c.lvmi != null && `LVMI ${c.r.lvmi} g/m²`, c.lvmH != null && JUDGE.obese(c) && `LVM/wzrost^2.7 ${c.r.lvmH} g/m^2.7`, c.rwt != null && `RWT ${F(c.rwt, 2)}`,
+                        idx('EDVi', c.edvi, 'ml/m²', 'EDV', 'edv', 'ml'), val('LVEF', 'lvef', '%')]],
+                    ['Aorta', [aoVal('Ao asc', 'ao', 'aa'), aoVal('SoV', 'sov', 'sov'), val('STJ', 'stj', 'mm'), val('łuk', 'arch', 'mm')]]
+                ].map(([t, parts]) => { const x = join(parts, ', '); return x && `${t}: ${x}`; })], '\n'),
                 mv: join([
                     join([d.mvMorphology && MORPH[d.mvMorphology], d.mr && `niedomykalność ${regurg(d.mr)}`,
-                        val('E', 'eWave', 'cm/s'), val('A', 'aWave', 'cm/s'), c.ea && `E/A ${F(c.ea, 2)}`], ', '),
-                    join([val("e'med", 'ePrimeMed', 'cm/s'), val("e'lat", 'ePrimeLat', 'cm/s'), c.eE != null && `E/e'mean ${F(c.eE, 1)}`], '; ')
+                        val('E', 'eWave', 'cm/s'), val('A', 'aWave', 'cm/s'), c.ea && `E/A ${F(c.ea, PREC.ea)}`], ', '),
+                    join([val("e'med", 'ePrimeMed', 'cm/s'), val("e'lat", 'ePrimeLat', 'cm/s'), c.eE != null && `E/e'mean ${F(c.eE, PREC.eE)}`], '; ')
                 ], ', '),
                 av: join([
                     d.avType === 'bicuspid' ? 'Dwupłatkowa' + (bavText() ? ` (${bavText()})` : '') : 'Trójpłatkowa',
@@ -2273,11 +2790,11 @@
                 ], ', '),
                 tv: join([
                     d.tvMorphology && MORPH[d.tvMorphology], d.tr && `niedomykalność ${regurg(d.tr)}`,
-                    d.trv && `TRV ${d.trv} m/s, TRPG ${c.trpg} mmHg`, val('TAPSE', 'tapse', 'mm')
+                    d.trv && `TRV ${d.trv} m/s, TRPG ${c.trpg} mmHg`, val('TAPSE', 'tapse', 'mm'), d.sPrime != null && `S' ${F(d.sPrime, 1)} cm/s`
                 ], ', '),
                 pa: join([
-                    d.paWidth != null && `szerokość ${d.paWidth} mm;`,
-                    join([d.pr && `niedomykalność ${regurg(d.pr)}`, val('AcT', 'act', 'ms'), d.pda != null && `PDA ${d.pda ? '(+)' : '(-)'}`], ', ')
+                paDims && paDims + ';',
+                    join([d.pr && `niedomykalność ${regurg(d.pr)}`, val('AcT', 'act', 'ms')], ', ')
                 ], ' ')
             };
             Object.entries(texts).forEach(([k, t]) => $(`${k}-text`).textContent = fmt(t));
