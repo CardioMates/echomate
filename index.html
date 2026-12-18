@@ -375,6 +375,22 @@
         .rap-ix-status.neg { color: #047857; }
         .rap-ix.open .rap-ix-arrow { transform: rotate(180deg); }
         .rap-ix-body { padding: 0 12px 4px; }
+        .mr-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 16px; }
+        .mr-col { display: flex; flex-direction: column; gap: 6px; }
+        .mr-col-h { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; text-align: center; padding: 4px; border-radius: 8px; }
+        .mr-col-h.mild { color: #047857; background: #ecfdf5; }
+        .mr-col-h.sev { color: #b91c1c; background: #fef2f2; }
+        .crit { display: block; width: 100%; min-height: 48px; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 10px; background: white; font: 500 0.8rem 'Inter', sans-serif; color: var(--text); text-align: left; line-height: 1.3; cursor: pointer; }
+        .crit small { display: block; margin-top: 2px; font-size: 0.68rem; color: var(--text-secondary); }
+        .crit.mild.on { background: #d1fae5; border-color: #10b981; }
+        .crit.sev.on { background: #fee2e2; border-color: #ef4444; }
+        .crit.auto { cursor: default; border-style: dashed; }
+        .crit.auto.on { border-style: solid; }
+        .crit.na { opacity: 0.5; }
+        .crit:disabled { color: var(--text); }
+        .choice-btn.proposed:not(.selected) { border: 2px dashed var(--primary); }
+        .mr-note { font-size: 0.8rem; line-height: 1.45; color: var(--text-secondary); margin: 8px 0 0; }
+        .mr-note .w { color: #b45309; font-weight: 600; }
         .lvei-phase { font-weight: 600; font-size: 0.9rem; margin: 4px 0 6px; }
         .input-row .input-wrapper { flex: 1; }
         .help-btn { width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--border); background: white; color: var(--primary); font: 700 0.85rem 'Inter', sans-serif; cursor: pointer; }
@@ -505,7 +521,7 @@
             </div>
             <p class="win-note" id="win-note-2" hidden>Okno niedostępne – pola nie są wymagane, a opis zawiera zdanie o ograniczeniu badania. Kliknij „Okno niedostępne” ponownie, aby je przywrócić.</p>
             <div class="win-body" id="win-body-2">
-                <div class="tile-grid" data-tiles="dims av tvps pa sept"></div>
+                <div class="tile-grid" data-tiles="dims av mvps tvps pa sept"></div>
             </div>
         </div>
 
@@ -594,6 +610,19 @@
         <div class="input-group">
             <label for="av-morphology">Ocena morfologiczna AV</label>
             <select id="av-morphology" data-name="Ocena morfologiczna AV"></select>
+        </div>
+        <div class="pill-row">
+            <button type="button" class="pill-btn" id="lvot-add" onclick="setPill('lvot', true); $('lvot-d').focus()">+ LVOT</button>
+        </div>
+        <div class="input-group" id="lvot-group" hidden>
+            <div class="label-row">
+                <label for="lvot-d">LVOT (PLAX, połowa skurczu) <small id="lvot-d-req"></small></label>
+                <button type="button" class="pill-btn on" id="lvot-del" onclick="setPill('lvot', false)" title="Usuń pomiar LVOT">✕ LVOT</button>
+            </div>
+            <div class="input-row">
+                <div class="input-wrapper"><input type="number" step="0.1" id="lvot-d" placeholder="np. 21"><span class="unit">mm</span></div>
+                <button type="button" class="help-btn" onclick="showLvotHelp()" title="LVOT, VTI i objętość wyrzutowa">?</button>
+            </div>
         </div>
         <div class="tile-sub">Doppler – przy korzystnym kącie (np. strumień ekscentryczny)</div>
         <div class="pill-row">
@@ -890,6 +919,19 @@
                         <div class="input-wrapper"><input type="number" step="0.1" id="av-vmax" data-name="Vmax AV" placeholder="np. 1.5" oninput="syncMulti()"><span class="unit">m/s</span></div>
                         <div class="multi-info" data-multi="avVmax" data-self="av-vmax" hidden></div>
                     </div>
+                    <div class="pill-row">
+                        <button type="button" class="pill-btn" id="lvot-vti-add" onclick="setPill('lvot-vti', true); $('lvot-vti').focus()">+ VTI LVOT</button>
+                    </div>
+                    <div class="input-group" id="lvot-vti-group" hidden>
+                        <div class="label-row">
+                            <label for="lvot-vti">VTI LVOT (PW, A5C) <small id="lvot-vti-req"></small></label>
+                            <button type="button" class="pill-btn on" id="lvot-vti-del" onclick="setPill('lvot-vti', false)" title="Usuń VTI LVOT">✕ VTI</button>
+                        </div>
+                        <div class="input-row">
+                            <div class="input-wrapper"><input type="number" step="0.1" id="lvot-vti" placeholder="np. 20"><span class="unit">cm</span></div>
+                            <button type="button" class="help-btn" onclick="showLvotHelp()" title="LVOT, VTI i objętość wyrzutowa">?</button>
+                        </div>
+                    </div>
                     <div id="av-gradients-group" hidden>
                         <div class="tile-note" id="av-grad-src" hidden></div>
                         <div class="input-group">
@@ -903,14 +945,141 @@
                     </div>
     </template>
 
+    <template id="tile-mvps"><div class="tile-sub">PLAX</div>
+        <div class="input-group">
+            <label for="mv-annulus">Pierścień mitralny (AP, rozkurcz)</label>
+            <div class="input-row">
+                <div class="input-wrapper"><input type="number" id="mv-annulus" placeholder="np. 32"><span class="unit">mm</span></div>
+                <button type="button" class="help-btn" onclick="showMvAnnulusHelp()" title="Jak mierzyć pierścień mitralny?">?</button>
+            </div>
+        </div>
+        <div class="input-group">
+            <div class="label-row">
+                <label>Wypadanie płatka (prolaps)</label>
+                <button type="button" class="help-btn" onclick="showProlapseHelp()" title="Jak rozpoznać prolaps?">?</button>
+            </div>
+            <div class="choice-buttons" id="mv-prolapse">
+                <button type="button" class="choice-btn" onclick="choose(this, 'mvProlapse', 'none')">Brak</button>
+                <button type="button" class="choice-btn" onclick="choose(this, 'mvProlapse', 'ant')">Płatek przedni</button>
+                <button type="button" class="choice-btn" onclick="choose(this, 'mvProlapse', 'post')">Płatek tylny</button>
+                <button type="button" class="choice-btn" onclick="choose(this, 'mvProlapse', 'both')">Oba płatki</button>
+            </div>
+        </div>
+        <div class="input-group" id="mv-prolapse-mm-group" hidden>
+            <label for="mv-prolapse-mm">Głębokość wypadania (ponad płaszczyznę pierścienia)</label>
+            <div class="input-wrapper"><input type="number" id="mv-prolapse-mm" placeholder="np. 4"><span class="unit">mm</span></div>
+        </div>
+        <div class="input-group">
+            <label for="mr-vc-plax">VC MR (PLAX)</label>
+            <div class="input-row">
+                <div class="input-wrapper"><input type="number" id="mr-vc-plax" placeholder="np. 4"><span class="unit">mm</span></div>
+                <button type="button" class="help-btn" onclick="showVcHelp()" title="Jak mierzyć VC?">?</button>
+            </div>
+        </div>
+    </template>
+
     <template id="tile-mv">
                     <div class="input-group">
                         <label for="mv-morphology">Ocena morfologiczna MV</label>
                         <select id="mv-morphology" class="morph-select"></select>
                     </div>
                     <div class="input-group">
-                        <label for="mr">Niedomykalność MV</label>
-                        <select id="mr" class="grade-select"></select>
+                        <label>Niedomykalność MV</label>
+                        <div class="choice-buttons three" id="mr-pres">
+                            <button type="button" class="choice-btn" onclick="choose(this, 'mrPres', 'none')">Brak</button>
+                            <button type="button" class="choice-btn" onclick="choose(this, 'mrPres', 'trace')">Ślad<small>fala domykania</small></button>
+                            <button type="button" class="choice-btn" onclick="choose(this, 'mrPres', 'present')">Obecna</button>
+                        </div>
+                    </div>
+                    <div id="mr-block" hidden>
+                        <div class="input-group">
+                            <div class="label-row">
+                                <label>Mechanizm MR</label>
+                                <button type="button" class="help-btn" onclick="showMrMechHelp()" title="Mechanizm MR">?</button>
+                            </div>
+                            <div class="choice-buttons three" id="mr-mech">
+                                <button type="button" class="choice-btn" onclick="choose(this, 'mrMech', 'prim')">Pierwotna</button>
+                                <button type="button" class="choice-btn" onclick="choose(this, 'mrMech', 'vent')">Wtórna<small>komorowa</small></button>
+                                <button type="button" class="choice-btn" onclick="choose(this, 'mrMech', 'atr')">Wtórna<small>przedsionkowa</small></button>
+                            </div>
+                            <p class="mr-note" id="mr-atr-note" hidden></p>
+                        </div>
+                        <div class="input-row" style="align-items: flex-start">
+                            <button type="button" class="check-btn" id="mr-nonholo" onclick="setCheck('mrNonHolo', !studyData.mrNonHolo)"><span class="check-box"></span>MR nie trwa całego skurczu (np. późnoskurczowa w MVP)</button>
+                            <button type="button" class="help-btn" onclick="showMrNonHoloHelp()" title="MR nie trwająca cały skurcz">?</button>
+                        </div>
+                        <div class="pair-row" id="mr-nonholo-group" hidden>
+                            <div class="input-group">
+                                <label for="mr-t-mr">Czas trwania MR</label>
+                                <div class="input-wrapper"><input type="number" id="mr-t-mr" placeholder="np. 150"><span class="unit">ms</span></div>
+                            </div>
+                            <div class="input-group">
+                                <label for="mr-t-sys">Czas skurczu</label>
+                                <div class="input-wrapper"><input type="number" id="mr-t-sys" placeholder="np. 400"><span class="unit">ms</span></div>
+                            </div>
+                        </div>
+                        <div class="label-row">
+                            <span class="lvei-title">Cechy specyficzne (ASE) – kliknij, by zaliczyć</span>
+                            <button type="button" class="help-btn" onclick="showMrCritHelp()" title="Cechy specyficzne i algorytm oceny MR">?</button>
+                        </div>
+                        <div class="mr-cols"><div class="mr-col" id="mr-col-mild"></div><div class="mr-col" id="mr-col-sev"></div></div>
+                        <div class="label-row">
+                            <span class="lvei-title">Kwantyfikacja – PISA</span>
+                            <button type="button" class="help-btn" onclick="showMrPisaHelp()" title="Jak mierzyć PISA?">?</button>
+                        </div>
+                        <div class="pair-row">
+                            <div class="input-group">
+                                <label for="mr-pisa-r">Promień PISA</label>
+                                <div class="input-wrapper"><input type="number" step="0.1" id="mr-pisa-r" placeholder="np. 7"><span class="unit">mm</span></div>
+                            </div>
+                            <div class="input-group">
+                                <label for="mr-alias">Prędkość aliasingu</label>
+                                <div class="input-wrapper"><input type="number" id="mr-alias" placeholder="np. 40"><span class="unit">cm/s</span></div>
+                            </div>
+                        </div>
+                        <div class="pair-row">
+                            <div class="input-group">
+                                <label for="mr-vmax">Vmax MR (CW)</label>
+                                <div class="input-wrapper"><input type="number" step="0.1" id="mr-vmax" placeholder="np. 5.0"><span class="unit">m/s</span></div>
+                            </div>
+                            <div class="input-group">
+                                <label for="mr-vti">VTI MR (CW)</label>
+                                <div class="input-wrapper"><input type="number" id="mr-vti" placeholder="np. 150"><span class="unit">cm</span></div>
+                            </div>
+                        </div>
+                        <div class="input-row" style="align-items: flex-start">
+                            <button type="button" class="check-btn" id="mr-ellip" onclick="setCheck('mrEllip', !studyData.mrEllip)"><span class="check-box"></span>Ujście eliptyczne</button>
+                            <button type="button" class="help-btn" onclick="showMrEllipHelp()" title="Ujście eliptyczne">?</button>
+                        </div>
+                        <div class="pill-row">
+                            <button type="button" class="pill-btn" id="mr-vc-bi-add" onclick="setPill('mr-vc-bi', true); $('mr-vc-4').focus()">+ VC dwupłaszczyznowa</button>
+                        </div>
+                        <div id="mr-vc-bi-group" hidden>
+                            <div class="label-row">
+                                <span class="lvei-title">VC – A4C i A2C (średnia)</span>
+                                <button type="button" class="pill-btn on" onclick="setPill('mr-vc-bi', false)" title="Usuń VC dwupłaszczyznową">✕ VC</button>
+                            </div>
+                            <div class="pair-row">
+                                <div class="input-group">
+                                    <label for="mr-vc-4">VC A4C</label>
+                                    <div class="input-wrapper"><input type="number" id="mr-vc-4" placeholder="np. 5"><span class="unit">mm</span></div>
+                                </div>
+                                <div class="input-group">
+                                    <label for="mr-vc-2">VC A2C</label>
+                                    <div class="input-wrapper"><input type="number" id="mr-vc-2" placeholder="np. 6"><span class="unit">mm</span></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="calc-box" id="calc-mr" hidden></div>
+                        <div class="input-group">
+                            <label>Stopień MR</label>
+                            <div class="choice-buttons three" id="mr-grade">
+                                <button type="button" class="choice-btn" data-g="mild" onclick="pickMrGrade('mild')">Łagodna<small></small></button>
+                                <button type="button" class="choice-btn" data-g="moderate" onclick="pickMrGrade('moderate')">Umiarkowana<small></small></button>
+                                <button type="button" class="choice-btn" data-g="severe" onclick="pickMrGrade('severe')">Ciężka<small></small></button>
+                            </div>
+                            <p class="mr-note" id="mr-grade-note"></p>
+                        </div>
                     </div>
     </template>
 
@@ -1354,7 +1523,7 @@
             { key: 'clininet', label: 'C', desc: 'Clininet: jednostki bez indeksu górnego (m2, cm2) i linia „----” między wierszami „Pomiarów” (wydruk Clininetu gubi entery). Wyłączony: m², cm², bez separatorów.' }
         ];
         const SETTINGS = { clininet: true };
-        const APP_VERSION = '49';     // widoczna w panelu ⚙ – pozwala sprawdzić, czy telefon ma aktualną wersję
+        const APP_VERSION = '51';     // widoczna w panelu ⚙ – pozwala sprawdzić, czy telefon ma aktualną wersję
         // Tekst opisu: przecinek dziesiętny; potęgi z indeksem górnym (tryb C wyłączony) albo bez (tryb C – Clininet)
         // Potęga ułamkowa zapisywana w kodzie jako „^2.7”: indeks górny → ²·⁷; Clininet → „m2,7” w jednostce, „^2,7” w tekście
         const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
@@ -1485,7 +1654,7 @@
         // ================= Bibliografia =================
         // Numeracja stała (jak w claude/bibliografia.md) – numerów nie zmieniamy, nowa praca dostaje kolejny wolny numer.
         // use: N – norma lub wzór; Z – zalecenie; T – tło decyzji; O – przejrzana, niewykorzystana (u = powód)
-        const REF_TOPICS = { cq: 'Kwantyfikacja jam serca', bsa: 'Powierzchnia ciała (BSA)', lvh: 'Przerost lewej komory', la: 'Lewy przedsionek', dd: 'Funkcja rozkurczowa', aorta: 'Aorta i zastawka aortalna', rh: 'Prawe serce i nadciśnienie płucne', peri: 'Osierdzie', rep: 'Raportowanie' };
+        const REF_TOPICS = { cq: 'Kwantyfikacja jam serca', bsa: 'Powierzchnia ciała (BSA)', lvh: 'Przerost lewej komory', la: 'Lewy przedsionek', dd: 'Funkcja rozkurczowa', aorta: 'Aorta i zastawka aortalna', rh: 'Prawe serce i nadciśnienie płucne', valve: 'Wady zastawkowe', peri: 'Osierdzie', rep: 'Raportowanie' };
         const REF_USE = { N: 'norma / wzór', Z: 'zalecenie', T: 'tło decyzji', O: 'niewykorzystana' };
         const REFS = {
             1: { topic: 'cq', use: 'NZ', a: 'Lang RM', y: 2015, doi: '10.1016/j.echo.2014.10.003', t: 'Recommendations for cardiac chamber quantification by echocardiography in adults: an update from the ASE and the EACVI', u: 'Masa LV (wzór liniowy), progi LVMI, RWT, EDVi; LAVi ≤34 ml/m² i stopnie powiększenia LA (metoda dysków biplane); wymiar AP LA – K ≤38 / M ≤40 mm (suplement).' },
@@ -1534,6 +1703,15 @@
             45: { topic: 'peri', use: 'Z', a: 'Schulz-Menger J', y: 2025, doi: '10.1093/eurheartj/ehaf192', t: '2025 ESC Guidelines for the management of myocarditis and pericarditis', u: 'Tab. 10: płyn w osierdziu wg maks. szerokości w końcu rozkurczu – niewielki <10 mm, umiarkowany 10–20 mm, duży >20 mm; rozkład okrężny / otorbiony.' },
             46: { topic: 'rh', use: 'Z', a: 'Nagueh SF', y: 1996, doi: '10.1161/01.CIR.93.6.1160', t: 'Relation of mean right atrial pressure to echocardiographic and Doppler parameters of right atrial and right ventricular function', u: 'Frakcja skurczowa żył wątrobowych VTI S/(S + D) (z prędkości – podobnie): <55% → RAP >8 mmHg (czułość 86%, swoistość 90%); RAP = 21,6 − 24 × frakcja; bez rytmu niezatokowego i ciężkiej TR; nie w zaciskaniu i tamponadzie.' },
             47: { topic: 'rh', use: 'Z', a: 'Nageh MF', y: 1999, doi: '10.1016/S0002-9149(99)00595-0', t: 'Estimation of mean right atrial pressure using tissue Doppler imaging', u: 'E/e\' trójdzielne (e\' boczny) >6 → RAP ≥10 mmHg (czułość 79%, swoistość 73%); średnia z 5–7 cykli, koniec wydechu; bez AF, stymulacji, bloku AV, ciężkiej TR.' },
+            48: { topic: 'valve', use: 'NZ', a: 'Zoghbi WA', y: 2017, doi: '10.1016/j.echo.2017.01.007', t: 'Recommendations for noninvasive evaluation of native valvular regurgitation: a report from the ASE developed in collaboration with the SCMR', u: 'MR: ryc. 18 – cechy specyficzne łagodnej i ciężkiej (≥4 rozstrzyga, 2–3 → kwantyfikacja), stopnie I–IV z EROA / RVol / RF, stopień III + ≥3 cechy ciężkiej lub ujście eliptyczne → ciężka; ślad; tab. 8; MR nie trwająca cały skurcz – EROA × odsetek skurczu, RVol jako wskaźnik główny.' },
+            49: { topic: 'valve', use: 'NZ', a: 'Lancellotti P', y: 2022, doi: '10.1093/ehjci/jeab253', t: 'Multi-modality imaging assessment of native valvular regurgitation: an EACVI and ESC council of valvular heart disease position paper', u: 'Tab. 10 – podklasy 1+–4+; wtórna MR: EROA ≥30 mm² i/lub RVol ≥45 ml może oznaczać ciężką (ujście eliptyczne, niski przepływ); pierścień poszerzony – AP >35 mm (PLAX) lub pierścień / AML >1,3; prolaps – tylko PLAX / APLAX.' },
+            50: { topic: 'valve', use: 'NZ', a: 'Praz F', y: 2025, doi: '10.1093/eurheartj/ehaf194', t: '2025 ESC/EACTS Guidelines for the management of valvular heart disease', u: 'Ryc. 10 – ciężka MR: EROA ≥40 mm² (≥30 przy eliptycznym ujściu), RVol ≥60 ml (≥45 przy niskim przepływie), RF ≥50%, VC ≥7 (≥8 dwupłaszczyznowo); ryc. 12 – kryteria kluczowe wtórnej MR przedsionkowej; tab. 7 – M-TEER; niski przepływ w AS: SVi ≤35 ml/m² (próg zapożyczony w MR).' },
+            51: { topic: 'valve', use: 'Z', a: 'Sabbag A', y: 2022, doi: '10.1093/europace/euac125', t: 'EHRA expert consensus statement on arrhythmic mitral valve prolapse and mitral annular disjunction complex', u: 'Prolaps ≥2 mm ponad płaszczyznę pierścienia w projekcji strzałkowej; MAD – PLAX, koniec skurczu, ocena dynamiczna.' },
+            52: { topic: 'valve', use: 'T', a: 'Freed LA', y: 1999, doi: '10.1056/NEJM199907013410101', t: 'Prevalence and clinical outcome of mitral-valve prolapse', u: 'Framingham: prolaps >2 mm w PLAX / APLAX (nie A4C); klasyczny przy grubości płatka ≥5 mm.' },
+            53: { topic: 'valve', use: 'O', a: 'Packer M', y: 2020, doi: '10.1001/jamacardio.2019.5971', t: 'Contrasting effects of pharmacological, procedural, and surgical interventions on proportionate and disproportionate functional mitral regurgitation in chronic heart failure', u: 'MR proporcjonalna / nieproporcjonalna (EROA/LVEDV) – koncepcja odrzucona (decyzja Marka 17.12.2026; edytorial Hahn [54], analiza COAPT [56], RESHAPE-HF2 [55]).' },
+            54: { topic: 'valve', use: 'T', a: 'Hahn RT', y: 2020, doi: '10.1001/jamacardio.2019.6235', t: 'Disproportionate emphasis on proportionate mitral regurgitation – are there better measures of regurgitant severity?', u: 'Niespójność danych COAPT; PISA zaniża EROA we wtórnej MR; leczenie wg nieindeksowanych EROA / RVol / RF.' },
+            55: { topic: 'valve', use: 'T', a: 'Anker SD', y: 2024, doi: '10.1056/NEJMoa2314328', t: 'Transcatheter valve repair in heart failure with moderate to severe mitral regurgitation (RESHAPE-HF2)', u: 'Korzyść z TEER przy medianie EROA 0,23 cm² i LVEDV 205 ml (MR „proporcjonalna”).' },
+            56: { topic: 'valve', use: 'T', a: 'Lindenfeld J', y: 2021, doi: '10.1001/jamacardio.2020.7200', t: 'Association of effective regurgitation orifice area to left ventricular end-diastolic volume ratio with transcatheter mitral valve repair outcomes: a secondary analysis of the COAPT trial', u: 'Iloraz EROA/LVEDV nie potwierdził hipotezy proporcjonalności.' },
             41: { topic: 'dd', use: 'Z', a: 'Nagueh SF', y: 2016, doi: '10.1016/j.echo.2016.01.011', t: 'Recommendations for the evaluation of left ventricular diastolic function by echocardiography: an update from the ASE and the EACVI', u: 'Fala L u zdrowych z bradykardią zwykle <20 cm/s; patologiczny przerost LV = masa LV powyżej normy dla płci; TE-e\' – mniejsza wykonalność i powtarzalność. W aplikacji: patologiczny przerost w algorytmie rozkurczowym = przerost wg CQ.' }
         };
 
@@ -1565,6 +1743,7 @@
         const studyData = {
             gender: null, wma: null, ivcCollapse: null, iasLeak: null, rvLv: null, postop: null, eaFusion: null, bavType: null, bavSub: null, bavSym: null,
             paNotch: null, ivsFlat: null, ivsRound: null, periLoc: null, winOff: {},
+            mrPres: null, mrMech: null, mrGrade: null, mrNonHolo: null, mrEllip: null, mvProlapse: null, mrCrit: {},
             wmaSegments: Object.fromEntries(Object.keys(WMA_SEGMENTS).map(k => [k, 'normo']))
         };
 
@@ -1584,17 +1763,23 @@
             av: {
                 title: 'Zastawka aortalna',
                 req: ['av-type', 'av-morphology'],
-                extra: () => {
+                extra: () => [...(() => {
                     if ($('av-type').value !== 'bicuspid') return [];
                     const t = studyData.bavType;
                     if (!t) return [{ el: $('bav-type'), name: 'Typ BAV' }];
                     return BAV[t].subReq && !studyData.bavSub ? [{ el: $('bav-sub'), name: BAV[t].subLabel }] : [];
-                },
+                })(), ...lvotMissing('lvot-d', 'lvot')],
                 summary: () => {
                     const bic = $('av-type').value === 'bicuspid', m = $('av-morphology').value;
                     return sumOf([[bic ? 'Dwupłatkowa' + (bavText() ? ` (${bavText()})` : '') : 'Trójpłatkowa', m && low(MORPH[m])].filter(Boolean).join(', '),
-                        val1('av-vmax-ps') && `Vmax ${val1('av-vmax-ps')} m/s`]);
+                        val1('lvot-d') && `LVOT ${val1('lvot-d')} mm`, val1('av-vmax-ps') && `Vmax ${val1('av-vmax-ps')} m/s`]);
                 }
+            },
+            mvps: {
+                title: 'Zastawka mitralna', optional: true,
+                summary: () => sumOf([val1('mv-annulus') && `pierścień ${val1('mv-annulus')} mm`,
+                    MR_PROL[studyData.mvProlapse] && `prolaps ${MR_PROL[studyData.mvProlapse]}${val1('mv-prolapse-mm') ? ` ${val1('mv-prolapse-mm')} mm` : ''}`,
+                    val1('mr-vc-plax') && `VC ${val1('mr-vc-plax')} mm`])
             },
             tvps: { title: 'Zastawka trójdzielna', optional: true, summary: () => val1('trv-ps') && `TRV ${val1('trv-ps')} m/s` },
             pa: {
@@ -1651,12 +1836,14 @@
             avap: {
                 title: 'Zastawka aortalna',
                 req: ['ar', 'av-vmax'],
-                summary: () => sumOf([$('ar').value && `AR ${GRADE[$('ar').value]}`, val1('av-vmax') && `Vmax ${val1('av-vmax')} m/s`])
+                extra: () => lvotMissing('lvot-vti', 'lvot-vti'),
+                summary: () => sumOf([$('ar').value && `AR ${GRADE[$('ar').value]}`, val1('av-vmax') && `Vmax ${val1('av-vmax')} m/s`, val1('lvot-vti') && `VTI LVOT ${val1('lvot-vti')} cm`])
             },
             mv: {
                 title: 'Zastawka mitralna',
-                req: ['mv-morphology', 'mr'],
-                summary: () => sumOf([$('mv-morphology').value && MORPH[$('mv-morphology').value], $('mr').value && `MR ${GRADE[$('mr').value]}`])
+                req: ['mv-morphology'],
+                extra: () => mrMissing(),
+                summary: () => sumOf([$('mv-morphology').value && MORPH[$('mv-morphology').value], mrShort()])
             },
             la: {
                 title: 'Lewy przedsionek',
@@ -1951,7 +2138,7 @@
                 $('wma-map-section').hidden = !value;
                 if (!value) Object.keys(WMA_SEGMENTS).forEach(id => setSegment(id, 'normo'));
             }
-            if (key === 'gender' || key === 'rvLv' || key === 'ivcCollapse') refreshChecks();   // normy zależne od płci; RV/LV zmienia wymagalność pól RV
+            if (['gender', 'rvLv', 'ivcCollapse', 'mrPres', 'mrMech', 'mvProlapse'].includes(key)) refreshChecks();   // normy zależne od płci; RV/LV zmienia wymagalność pól RV
         }
 
         // Stan po otwarciu osierdzia – widoczny tylko przy obniżonej funkcji podłużnej z zachowaną FAC; zmienia sformułowanie wniosku
@@ -1962,7 +2149,7 @@
         }
 
         // Przyciski-pola wyboru bez wpływu na inne pola (wcięcie przepływu w RVOT, oczywiste spłaszczenie IVS)
-        const CHECK_BTNS = { paNotch: 'pa-notch', ivsFlat: 'ivs-flat', ivsRound: 'ivs-round' };
+        const CHECK_BTNS = { paNotch: 'pa-notch', ivsFlat: 'ivs-flat', ivsRound: 'ivs-round', mrNonHolo: 'mr-nonholo', mrEllip: 'mr-ellip' };
         // Wskaźniki RAP – rozwijane wiersze z polami (▾); otwarte automatycznie, gdy mają wartości (odtworzenie badania)
         function toggleRapIx(k, open) {
             const box = $(`rap-ix-${k}`), body = $(`rap-ix-body-${k}`);
@@ -1997,7 +2184,7 @@
         }
         // Pigułki niedostępne: Ar–A – w AF i przy zlaniu fal; fala L – przy zlaniu fal; TE-e' – tylko w istotnej MR
         function syncDdPills() {
-            const af = afNow(), fused = !!studyData.eaFusion && !af, mr = mrSevere({ mr: $('mr').value });
+            const af = afNow(), fused = !!studyData.eaFusion && !af, mr = mrSevere(studyData);
             $('laps-wrap').hidden = af;                                // w AF brak skurczu przedsionka – tylko LARS
             if (af && $('laps').value !== '') { $('laps').value = ''; studyData.laps = null; }
             [['ar-a', af || fused], ['l-wave', fused], ['te-e', !mr]].forEach(([k, off]) => {
@@ -2036,7 +2223,7 @@
         // Elementy: #k-group (pole), #k-add (pigułka „+ …”). STJ: pole bez oceny i bez wniosku – tylko do wymiarów (decyzja z 30.11.2026).
         // Grupa może zawierać kilka pól (pola RV) albo wybór (RV/LV – klucz w data-key); zamknięcie czyści wszystko.
         const PILLS = ['sov', 'stj', 's-prime', 'rvot-dist', 'pa-width', 'rv-lv', 'rv-area', 'rav', 'lav', 'lars', 'la-ell', 'dt', 'ar-a', 'l-wave', 'pv-sd', 'ivrt', 'te-e',
-            'pr-vel', 'rv-dpdt', 'rap-idx', 'vmax-ps', 'edv'];
+            'pr-vel', 'rv-dpdt', 'rap-idx', 'vmax-ps', 'edv', 'lvot', 'lvot-vti', 'mr-vc-bi'];
         const RAP_IX_FIELDS = { restr: ['tv-a', 'tv-dt'], ee: ['tv-eprime'], hv: ['hv-s', 'hv-d'] };
         // Pigułki domyślnie otwarte = pomiar zalecany i wymagany (decyzje Marka z 10.12.2026: objętość RA i objętość LA)
         const PILL_DEFAULT = { rav: true, lav: true };
@@ -2293,6 +2480,65 @@
                 <p>Tłuszcz nasierdziowy (zwykle z przodu, ziarnisty) to nie płyn. W nadciśnieniu płucnym płyn = gorsze rokowanie.</p>`);
         }
 
+        function showMvAnnulusHelp() {
+            showInfo(cite(`<h3>Pierścień mitralny</h3>
+                <p>PLAX, <b>rozkurcz</b>: wymiar przednio-tylny od przyczepu płatka przedniego do przyczepu płatka tylnego.</p>
+                <p><b>Poszerzony:</b> AP &gt;35 mm albo pierścień / długość płatka przedniego &gt;1,3 (EACVI 2022 [49]). Wymiar międzyspoidłowy – A2C.</p>
+                <p>AP &gt;35 mm – jedno z kryteriów kluczowych wtórnej MR przedsionkowej (ESC 2025 ryc. 12 [50]).</p>`));
+        }
+        function showProlapseHelp() {
+            showInfo(cite(`<h3>Wypadanie płatka (prolaps)</h3>
+                <p>Przemieszczenie płatka w skurczu <b>≥2 mm ponad płaszczyznę pierścienia</b> – tylko w projekcji strzałkowej: <b>PLAX / APLAX</b> [51]. Nie w A4C – siodłowy kształt pierścienia daje fałszywie dodatnie rozpoznanie [49, 52].</p>
+                <p>Głębokość – największa odległość płatka od linii łączącej punkty zawiasowe pierścienia.</p>
+                <p>Framingham [52]: prolaps klasyczny przy grubości płatka ≥5 mm (diastaza), nieklasyczny &lt;5 mm. Grubość płatka, MAD (PLAX, koniec skurczu, ocena dynamiczna [51]) i cepowatość – w przyszłym schemacie morfologii.</p>`));
+        }
+        function showVcHelp() {
+            showInfo(cite(`<h3>Vena contracta (VC)</h3>
+                <p>Najwęższa część strumienia tuż za ujściem (między PISA a rozszerzeniem strumienia), w osi prostopadłej do strumienia; zoom, wąski sektor, Nyquist 50–70 cm/s.</p>
+                <p>PLAX albo A4C / A2C – średnia z dwóch płaszczyzn („+ VC dwupłaszczyznowa”).</p>
+                <p><b>≤3 mm</b> – cecha łagodnej, <b>≥7 mm</b> (≥8 mm dwupłaszczyznowo) – cecha ciężkiej [48, 50]; wartości pośrednie – kwantyfikacja. W ujściu eliptycznym (wtórna MR) VC różni się między projekcjami.</p>`));
+        }
+        function showMrMechHelp() {
+            showInfo(cite(`<h3>Mechanizm MR</h3>
+                <p><b>Pierwotna</b> – choroba płatków lub aparatu podzastawkowego: prolaps, cepowatość, zwyrodnienie, MAC, choroba reumatyczna, zapalenie wsierdzia.</p>
+                <p><b>Wtórna komorowa</b> – przebudowa LV (poszerzenie, zaburzenia kurczliwości) → tethering płatków przy prawidłowej budowie.</p>
+                <p><b>Wtórna przedsionkowa</b> – kryteria kluczowe ESC 2025 (ryc. 12 [50]): LVEF ≥50% bez zaburzeń odcinkowych, LV nieposzerzona (LVEDD &lt;56 mm K / &lt;63 mm M albo LVEDVi &lt;71 / &lt;79 ml/m²), pierścień AP &gt;35 mm, LAVi &gt;34 ml/m²; płatki prawidłowe, zwykle centralny strumień; AF, HFpEF.</p>
+                <p>Progi ciężkości – wspólne dla wtórnej MR (ESC 2025 ryc. 10). Wtórną MR oceniamy na optymalnym leczeniu HF [49].</p>`));
+        }
+        function showMrCritHelp() {
+            showInfo(cite(`<h3>Cechy specyficzne i algorytm (ASE 2017 ryc. 18 [48])</h3>
+                <p><b>≥4 cechy łagodnej</b> (bez cech ciężkiej) – MR łagodna, kwantyfikacja niekonieczna. <b>≥4 cechy ciężkiej</b> (bez cech łagodnej) – MR ciężka, kwantyfikacja zalecana. Pozostałe układy – <b>kwantyfikacja wymagana</b>.</p>
+                <p>Cechy wynikające z pomiarów (VC, promień PISA, napływ mitralny, wielkość LV i LA, LV przy MR pierwotnej) zaznaczają się same – kafelek z przerywaną ramką.</p>
+                <p>Stopnie I–IV (EROA / RVol / RF): I &lt;0,20 cm² / &lt;30 ml / &lt;30%, II 0,20–0,29 / 30–44 / 30–39, III 0,30–0,39 / 45–59 / 40–49, IV ≥0,40 / ≥60 / ≥50. <b>Stopień III → ciężka</b> przy ≥3 cechach ciężkiej lub ujściu eliptycznym [48]; we wtórnej MR także RVol ≥45 ml przy niskim przepływie (SVi ≤35 ml/m²) [50].</p>
+                <p>Strumień ekscentryczny przylegający do ściany wygląda na mniejszy – kwantyfikacja zalecana. Pole strumienia zależy od pędu (prędkość, ciśnienie w LV), nie od objętości – nie stopniuje MR.</p>`));
+        }
+        function showMrPisaHelp() {
+            showInfo(cite(`<h3>PISA</h3>
+                <p>A4C (przy strumieniu ekscentrycznym – projekcja, w której PISA jest najlepiej widoczna), zoom na ujście, przesunięcie linii zerowej w kierunku strumienia do <b>30–40 cm/s</b>.</p>
+                <p>Promień – od pierwszego aliasingu do płaszczyzny ujścia, w klatce <b>szczytowej prędkości MR</b> (zwykle połowa skurczu), nie w klatce z największą PISA.</p>
+                <p>CW przez ujście: Vmax i VTI (obrys najgęstszej części sygnału).</p>
+                <p>EROA = 2π·r²·V<sub>alias</sub> / Vmax; RVol = EROA × VTI; RF = RVol / (RVol + SV LVOT) – bez istotnej AR [48].</p>
+                <p>Pułapki: ujście eliptyczne (PISA zaniża), MR nie trwająca cały skurcz (przeszacowuje), PISA ograniczona ścianą.</p>`));
+        }
+        function showMrNonHoloHelp() {
+            showInfo(cite(`<h3>MR nie trwająca cały skurcz</h3>
+                <p>EROA z PISA (jedna klatka) i VC zakładają MR holosystoliczną – w MR późnoskurczowej (MVP) lub wczesnoskurczowej przeszacowują [48].</p>
+                <p><b>Czas MR</b> – z CW (lub M-mode kolorowego); <b>czas skurczu</b> – od zamknięcia do otwarcia zastawki mitralnej (np. od końca fali A do początku fali E w PW napływu).</p>
+                <p>EROA skorygowane = EROA × czas MR / czas skurczu. Stopień – z <b>RVol</b> (EROA × VTI MR), najlepszego wskaźnika w tej MR [48].</p>`));
+        }
+        function showMrEllipHelp() {
+            showInfo(cite(`<h3>Ujście eliptyczne</h3>
+                <p>Typowe we wtórnej MR: PISA półeliptyczna (spłaszczona wzdłuż linii koaptacji), dwa strumienie (przyśrodkowy i boczny) albo VC w A2C wyraźnie szersza niż w A4C / PLAX.</p>
+                <p>PISA zakłada półkulę – przy ujściu eliptycznym <b>zaniża EROA</b>.</p>
+                <p>Stopień III + ujście eliptyczne → MR ciężka (ASE 2017 ryc. 18 [48]); wtórna MR: EROA ≥30 mm² przy eliptycznym ujściu – ciężka (ESC 2025 [50], EACVI 2022 [49]).</p>`));
+        }
+        function showLvotHelp() {
+            showInfo(cite(`<h3>LVOT, VTI i objętość wyrzutowa</h3>
+                <p><b>LVOT</b> – PLAX, zoom, połowa skurczu, od wewnętrznej krawędzi do wewnętrznej krawędzi, w miejscu bramki PW.</p>
+                <p><b>VTI LVOT</b> – PW z A5C (A3C), bramka tuż pod zastawką aortalną, obrys modalnej prędkości.</p>
+                <p>SV = π·(LVOT/2)² × VTI; SVi = SV / BSA. RF w MR = RVol / (RVol + SV) – bez istotnej AR.</p>
+                <p><b>Niski przepływ: SVi ≤35 ml/m²</b> – definicja ESC 2025 dla stenozy aortalnej [50]; dokumenty o MR (ASE 2017, EACVI 2022, ESC 2025) mówią o niskim przepływie bez progu – w EchoMate ten sam próg (konwencja).</p>`));
+        }
         function showArchHelp() {
             showInfo(`<h3>Jak mierzyć łuk aorty?</h3>
                 <p>Projekcja nadmostkowa (SSN), oś długa łuku – głowa odchylona do tyłu, głowica w dołku jarzmowym, znacznik w kierunku lewego barku.</p>
@@ -2425,6 +2671,7 @@
         function saveStep(step) {
             document.querySelectorAll(`#card-${step} input[id], #card-${step} select[id]`).forEach(el => studyData[camel(el.id)] = readField(el.id));
             deriveMulti();
+            deriveMr();
         }
 
         // Czerwone obramowanie braków na kroku opuszczonym z brakami; otwiera pierwszy niekompletny kafelek
@@ -2515,6 +2762,7 @@
             Object.keys(CHECK_BTNS).forEach(k => { if (card.contains($(CHECK_BTNS[k]))) setCheck(k, false); });
             if (card.contains($('rv-postop'))) setPostop(false);
             if (card.contains($('ea-fusion'))) setFusion(false);
+            if (card.contains($('mr-block'))) { studyData.mrCrit = {}; studyData.mrGrade = null; }
             if (card.contains($('wma-map-section'))) { $('wma-map-section').hidden = true; Object.keys(WMA_SEGMENTS).forEach(id => setSegment(id, 'normo')); }
             PILLS.forEach(k => { if (card.contains($(k + '-group'))) setPill(k, false); });
             updateAVMorphology();
@@ -2563,7 +2811,8 @@
         // otwarciu – np. po przypadkowym cofnięciu lub zamknięciu aplikacji. Dane nie opuszczają urządzenia.
         // Zapis wygasa po STUDY_TTL_H godzinach; „Nowe badanie” kasuje go od razu. Ustawienia (C) – osobno, bez wygasania.
         const STUDY_KEY = 'echomate-badanie', SETTINGS_KEY = 'echomate-ustawienia', STUDY_TTL_H = 12;
-        const CHOICE_KEYS = ['gender', 'wma', 'ivcCollapse', 'iasLeak', 'bavType', 'bavSub', 'bavSym', 'rvLv', 'postop', 'eaFusion', 'paNotch', 'ivsFlat', 'ivsRound', 'periLoc'];
+        const CHOICE_KEYS = ['gender', 'wma', 'ivcCollapse', 'iasLeak', 'bavType', 'bavSub', 'bavSym', 'rvLv', 'postop', 'eaFusion', 'paNotch', 'ivsFlat', 'ivsRound', 'periLoc',
+            'mrPres', 'mrMech', 'mrGrade', 'mrNonHolo', 'mrEllip', 'mvProlapse'];
         const store = {     // pamięć przeglądarki bywa niedostępna (tryb prywatny, podglądy) – wtedy po prostu nie zapisujemy
             get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
             set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } },
@@ -2577,7 +2826,7 @@
             return {
                 t: Date.now(), v: APP_VERSION, fields,
                 choices: Object.fromEntries(CHOICE_KEYS.map(k => [k, studyData[k]])),
-                wmaSegments: studyData.wmaSegments,
+                wmaSegments: studyData.wmaSegments, mrCrit: studyData.mrCrit,
                 pills: Object.fromEntries(PILLS.map(k => [k, !$(k + '-group').hidden])),
                 step: currentStep, visited: [...visited], maxReached, leftIncomplete: [...leftIncomplete],
                 touchedTiles: [...touchedTiles], winOff: studyData.winOff
@@ -2598,7 +2847,13 @@
             try {
                 const f = s.fields;
                 if (f['av-type']) { $('av-type').value = f['av-type']; updateAVMorphology(); }
+                // zapis do wersji 49: stopień MR z listy 1/4–4/4 (3/4 → umiarkowana; mechanizm do uzupełnienia)
+                if (f.mr && !s.choices.mrPres) {
+                    s.choices.mrPres = { none: 'none', trace: 'trace' }[f.mr] || 'present';
+                    s.choices.mrGrade = { '1/4': 'mild', '2/4': 'moderate', '3/4': 'moderate', '4/4': 'severe' }[f.mr] || null;
+                }
                 Object.assign(studyData, s.choices);
+                studyData.mrCrit = s.mrCrit || {};
                 renderBAV();
                 // s[k] – zapis sprzed wersji 28 (sov, stj); pigułka nieobecna w starszym zapisie – stan domyślny
                 PILLS.forEach(k => setPill(k, s.pills ? (k in s.pills ? s.pills[k] : !!PILL_DEFAULT[k]) : !!s[k]));
@@ -2868,6 +3123,276 @@
             return { i, high, low, pending, hint, msg: pending ? `${parts.join(', ')} – ${sexLabel(c)}. ${cap(hint)}.` : null };
         }
 
+        // ================= Niedomykalność mitralna – zastawka własna =================
+        // Decyzje Marka 17.12.2026 (claude/mr-normy.md): ślad – łagodna – umiarkowana – ciężka (bez „łagodna do umiarkowanej” – nie ma ich w ESC 2025);
+        // przy umiarkowanej dopisek „(II / III stopień wg ASE)” – tylko z kwantyfikacji (EROA, RVol, RF). Algorytm ASE 2017 ryc. 18 [48]: ≥4 cechy specyficzne
+        // jednego stopnia (bez cech przeciwnych) rozstrzygają, inaczej kwantyfikacja. Stopień III → ciężka przy ≥3 cechach ciężkiej lub ujściu eliptycznym (ASE);
+        // wtórna MR – także RVol ≥45 ml przy niskim przepływie (ESC 2025 ryc. 10 [50]); niski przepływ = SVi ≤35 ml/m² (definicja ESC dla AS – w MR progu brak).
+        // MR nie trwająca cały skurcz: EROA × czas MR / czas skurczu, stopień z RVol (ASE 2017). Pole strumienia nie stopniuje (pęd) – tylko cecha specyficzna.
+        // Proporcjonalność (EROA/LVEDV) – odrzucona (decyzja Marka 17.12.2026). Stopień zatwierdza operator: wybór ≠ propozycja → uwaga w kafelku.
+        const MR = { vc: [3, 7], vcBi: 8, r: [3, 10], alias: [30, 40], eroa: [0.20, 0.30, 0.40], rvol: [30, 45, 60], rf: [30, 40, 50], lowSvi: 35, efNormal: 60,
+            atr: { lvef: 50, lvedd: { K: 56, M: 63 }, edvi: { K: 71, M: 79 }, annulus: 35, lavi: 34 } };
+        const MR_GRADE = { mild: 'łagodna', moderate: 'umiarkowana', severe: 'ciężka' };
+        const MR_MECH = { prim: 'pierwotna', vent: 'wtórna komorowa', atr: 'wtórna przedsionkowa' };
+        const MR_PROL = { ant: 'płatka przedniego', post: 'płatka tylnego', both: 'obu płatków' };
+        const ROMAN = ['', 'I', 'II', 'III', 'IV'];
+        const clsOf = (v, lims) => v == null ? null : 1 + lims.filter(l => v >= l).length;   // stopień ASE 1–4
+        const mrSec = d => ['vent', 'atr'].includes(d.mrMech);
+        const txt = (x, d) => typeof x === 'function' ? x(d) : x;
+        // Cechy specyficzne (ASE 2017 ryc. 18): k – klucz, t – nazwa, s – dopisek (funkcje – zależne od mechanizmu); prim – tylko MR pierwotna
+        const MR_CRIT = {
+            mild: [
+                { k: 'jet', t: 'Mały, wąski, centralny strumień', s: 'często krótkotrwały' },
+                { k: 'vc', t: `VC ≤${MR.vc[0]} mm` },
+                { k: 'pisa', t: `Brak PISA lub r ≤${MR.r[0]} mm`, s: 'Nyquist 30–40 cm/s' },
+                { k: 'inflow', t: 'Napływ mitralny z dominacją fali A' },
+                { k: 'cw', t: 'Słaby / niepełny sygnał CW' },
+                { k: 'size', t: 'LV i LA nieposzerzone' }
+            ],
+            sev: [
+                { k: 'lesion', t: d => mrSec(d) ? 'Ciężki tenting / brak koaptacji' : 'Cepowaty płatek', s: d => mrSec(d) ? 'duża szczelina koaptacji' : 'zerwany mięsień brodawkowaty, duża szczelina koaptacji' },
+                { k: 'vc', t: `VC ≥${MR.vc[1]} mm`, s: `≥${MR.vcBi} mm dwupłaszczyznowo` },
+                { k: 'pisa', t: `PISA r ≥${MR.r[1]} mm`, s: 'Nyquist 30–40 cm/s' },
+                { k: 'jet', t: 'Centralny strumień >50% LA' },
+                { k: 'pv', t: 'Skurczowe odwrócenie przepływu w żyłach płucnych' },
+                { k: 'lv', t: 'LV poszerzona przy prawidłowej funkcji', s: `LVEF >${MR.efNormal}%`, prim: true }
+            ]
+        };
+        // Stan cech: z pomiaru (auto – nieklikalne, na – nie dotyczy) albo kliknięte (studyData.mrCrit)
+        function mrCritState(c) {
+            const d = studyData, man = d.mrCrit || {}, S = {};
+            const A = (on, note) => ({ auto: true, on, note }), NA = note => ({ auto: true, on: false, na: true, note });
+            const vcs = [d.mrVcPlax, d.mrVc4, d.mrVc2].filter(v => v != null);
+            const bi = d.mrVc4 != null && d.mrVc2 != null ? R((d.mrVc4 + d.mrVc2) / 2, 0) : null;
+            if (vcs.length) {
+                const mx = Math.max(...vcs), note = `VC ${fmt(String(mx))} mm${bi != null ? `, dwupłaszczyznowa ${bi} mm` : ''}`;
+                S['mild.vc'] = A(mx <= MR.vc[0], note);
+                S['sev.vc'] = A(mx >= MR.vc[1] || (bi != null && bi >= MR.vcBi), note);
+            }
+            if (d.mrPisaR != null) {
+                const ok = d.mrAlias != null && d.mrAlias >= MR.alias[0] && d.mrAlias <= MR.alias[1], note = `r ${fmt(String(d.mrPisaR))} mm`;
+                const na = NA(d.mrAlias == null ? 'podaj prędkość aliasingu' : 'Nyquist poza 30–40 cm/s');
+                S['mild.pisa'] = ok ? A(d.mrPisaR <= MR.r[0], note) : na;
+                S['sev.pisa'] = ok ? A(d.mrPisaR >= MR.r[1], note) : na;
+            }
+            if (isAF(d) || d.eaFusion) S['mild.inflow'] = NA(isAF(d) ? 'nie dotyczy w AF' : 'fale E i A zlane');
+            else if (c.ea != null) S['mild.inflow'] = A(d.eWave < d.aWave, `E/A ${F(c.ea, 1)}`.replace('.', ','));
+            const lv = lvSizeEval(c), la = laSizeEval(c);
+            if (lv?.high || la.high) S['mild.size'] = A(false, [lv?.high && 'LV poszerzona', la.high && 'LA powiększony'].filter(Boolean).join(', '));
+            else if (lv && la.measured) S['mild.size'] = A(true, 'LVEDD i LAVi');
+            if (d.mrMech === 'prim' && lv && d.lvef != null) S['sev.lv'] = A(lv.high && d.lvef > MR.efNormal, lv.high ? `LVEF ${d.lvef}%` : 'LV nieposzerzona');
+            const out = {};
+            ['mild', 'sev'].forEach(side => MR_CRIT[side].forEach(x => {
+                if (x.prim && d.mrMech !== 'prim') return;
+                const key = `${side}.${x.k}`;
+                out[key] = S[key] || { auto: false, on: !!man[key] };
+            }));
+            return out;
+        }
+        // Objętość wyrzutowa z LVOT (SV, SVi) – RF i niski przepływ
+        const lvotSv = c => {
+            const d = studyData;
+            if (d.lvotD == null || d.lvotVti == null) return null;
+            const sv = Math.PI * (d.lvotD / 20) ** 2 * d.lvotVti;                 // promień w cm × VTI [cm] = ml
+            return { sv: R(sv, 0), svi: c.bsa ? R(sv / c.bsa, 0) : null };
+        };
+        function mrQuant(c) {
+            const d = studyData;
+            const eroa = d.mrPisaR != null && d.mrAlias != null && d.mrVmax ? 2 * Math.PI * (d.mrPisaR / 10) ** 2 * d.mrAlias / (d.mrVmax * 100) : null;
+            const frac = d.mrNonHolo && d.mrTMr != null && d.mrTSys && d.mrTMr < d.mrTSys ? d.mrTMr / d.mrTSys : null;
+            const rvol = eroa != null && d.mrVti != null ? eroa * d.mrVti : null;
+            const sv = lvotSv(c), arSig = ['2/4', '3/4', '4/4'].includes(d.ar);
+            const rf = rvol != null && sv && !arSig ? rvol / (rvol + sv.sv) * 100 : null;
+            const r = { eroa: R(eroa, 2), eroaC: frac != null && eroa != null ? R(eroa * frac, 2) : null, frac: frac != null ? R(frac * 100, 0) : null, rvol: R(rvol, 0), rf: R(rf, 0) };
+            const cls = { eroa: clsOf(r.eroaC ?? r.eroa, MR.eroa), rvol: clsOf(r.rvol, MR.rvol), rf: clsOf(r.rf, MR.rf) };
+            const vals = Object.values(cls).filter(v => v != null).sort((a, b) => a - b);
+            let lo = null, hi = null;
+            if (d.mrNonHolo && cls.rvol != null) lo = hi = cls.rvol;            // MR nie trwająca cały skurcz – RVol (ASE 2017)
+            else if (vals.length === 3) lo = hi = vals[1];                        // mediana trzech parametrów
+            else if (vals.length) [lo, hi] = [vals[0], vals.at(-1)];
+            return { r, cls, lo, hi, sv, arSig, lowFlow: sv?.svi != null && sv.svi <= MR.lowSvi, incons: vals.length > 1 && vals.at(-1) - vals[0] >= 2 };
+        }
+        const romanRange = (a, b) => a === b ? ROMAN[a] : `${ROMAN[a]}–${ROMAN[b]}`;
+        function mrEval(c) {
+            const d = studyData;
+            if (d.mrPres !== 'present') return null;
+            const S = mrCritState(c), Q = mrQuant(c), sec = mrSec(d);
+            const n = side => Object.entries(S).filter(([k, v]) => k.startsWith(side + '.') && v.on).length;
+            const m = n('mild'), s = n('sev');
+            // stopień III → ciężka: ≥3 cechy ciężkiej, ujście eliptyczne (ASE ryc. 18); wtórna – RVol ≥45 ml przy niskim przepływie (ESC 2025)
+            const up = [s >= 3 && '≥3 cechy ciężkiej', d.mrEllip && 'ujście eliptyczne', sec && Q.lowFlow && Q.r.rvol >= MR.rvol[1] && `niski przepływ (SVi ≤${MR.lowSvi} ml/m²)`].filter(Boolean);
+            const main = cl => cl === 1 ? 'mild' : cl === 2 ? 'moderate' : cl === 4 ? 'severe' : up.length ? 'severe' : 'moderate';
+            const qProp = Q.lo == null ? null : main(Q.lo) === main(Q.hi) ? main(Q.lo) : null;
+            const spec = m >= 4 && !s ? 'mild' : s >= 4 && !m ? 'severe' : null;
+            const qTxt = Q.lo == null ? '' : `stopień ${romanRange(Q.lo, Q.hi)} wg ASE${Q.hi >= 3 && Q.lo <= 3 && up.length ? ` + ${up.join(', ')}` : ''}`;
+            let prop = null, basis, conflict = false;
+            if (spec) {
+                conflict = Q.lo != null && qProp !== spec;
+                prop = conflict ? null : spec;
+                basis = `${spec === 'mild' ? m : s} cechy specyficzne ${spec === 'mild' ? 'łagodnej' : 'ciężkiej'} MR` +
+                    (conflict ? ` – kwantyfikacja niezgodna (${qTxt}): MR nieokreślona, rozważ TEE / CMR.` : spec === 'mild' ? ' – kwantyfikacja niekonieczna.' : Q.lo == null ? ' – kwantyfikacja zalecana.' : `; kwantyfikacja: ${qTxt}.`);
+            } else if (Q.lo != null) {
+                prop = qProp;
+                basis = qProp ? `Kwantyfikacja: ${qTxt}.` : `Kwantyfikacja: ${qTxt} – parametry w różnych stopniach; rozstrzygnij (inne metody, TEE / CMR).`;
+            } else basis = (s >= 2 && !m ? `${s} cechy ciężkiej – MR prawdopodobnie ciężka` : m >= 2 && !s ? `${m} cechy łagodnej – MR prawdopodobnie łagodna`
+                : 'Wartości pośrednie – MR prawdopodobnie umiarkowana') + '; uzupełnij kwantyfikację (PISA).';
+            const grade = d.mrGrade || prop;
+            // dopisek wg ASE – tylko przy umiarkowanej i z kwantyfikacji (stopnie II–III)
+            const ase = grade === 'moderate' && Q.lo != null && Q.lo <= 3 && Q.hi >= 2 ? romanRange(Math.max(Q.lo, 2), Math.min(Q.hi, 3)) : null;
+            return { S, Q, m, s, sec, spec, prop, basis, conflict, grade, ase, quantNeed: !spec, override: !!d.mrGrade && !!prop && d.mrGrade !== prop };
+        }
+        // studyData.mr: none / trace / mild / moderate / severe (null – stopień nieustalony); mrAseHi – górny stopień ASE (algorytm rozkurczowy)
+        function deriveMr() {
+            const d = studyData;
+            if (d.mrPres !== 'present') { d.mr = d.mrPres || null; d.mrAseHi = null; return; }
+            const M = mrEval(compute());
+            d.mr = M.grade; d.mrAseHi = M.Q.hi;
+        }
+        // LVOT / VTI LVOT wymagane, gdy o ciężkiej wtórnej MR może rozstrzygnąć niski przepływ (RVol 45–59 ml)
+        const lvotNeeded = () => {
+            const d = studyData;
+            if (d.mrPres !== 'present' || !mrSec(d)) return false;
+            const rv = mrQuant(compute()).r.rvol;
+            return rv != null && rv >= MR.rvol[1] && rv < MR.rvol[2];
+        };
+        const lvotMissing = (id, pill) => lvotNeeded() && $(id).value === '' ? [{ id, pill, name: `${fieldName(id)} – niski przepływ we wtórnej MR` }] : [];
+        function mrMissing() {
+            const d = studyData;
+            if (!d.mrPres) return [{ el: $('mr-pres'), name: 'Niedomykalność MV' }];
+            if (d.mrPres !== 'present') return [];
+            const out = [], M = mrEval(compute());
+            if (!d.mrMech) out.push({ el: $('mr-mech'), name: 'Mechanizm MR' });
+            if (d.mrNonHolo) ['mr-t-mr', 'mr-t-sys'].forEach(id => { if ($(id).value === '') out.push({ id }); });
+            if (M.quantNeed) ['mr-pisa-r', 'mr-alias', 'mr-vmax', 'mr-vti'].forEach(id => { if ($(id).value === '') out.push({ id }); });
+            if (!M.grade) out.push({ el: $('mr-grade'), name: 'Stopień MR' });
+            return out;
+        }
+        const mrGradeText = M => M?.grade ? MR_GRADE[M.grade] + (M.ase ? ` (${M.ase} stopień wg ASE)` : '') : '';
+        function mrShort() {
+            const d = studyData;
+            if (!d.mrPres) return '';
+            if (d.mrPres !== 'present') return d.mrPres === 'none' ? 'MR brak' : 'MR ślad';
+            const M = mrEval(compute());
+            return `MR ${mrGradeText(M) || 'obecna'}`;
+        }
+        // Wniosek: „umiarkowana niedomykalność zastawki mitralnej (wtórna komorowa; III stopień wg ASE)”
+        function mrConclText(c) {
+            const d = studyData, M = mrEval(c);
+            const mech = d.mrMech && MR_MECH[d.mrMech] + (d.mrMech === 'prim' && MR_PROL[d.mvProlapse] ? ` – wypadanie ${MR_PROL[d.mvProlapse]}` : '');
+            const par = [mech, M?.ase && `${M.ase} stopień wg ASE`].filter(Boolean);
+            return `${MR_GRADE[d.mr]} niedomykalność zastawki mitralnej${par.length ? ` (${par.join('; ')})` : ''}`;
+        }
+        function mrRows(c) {
+            const M = mrEval(c);
+            if (!M) return [];
+            const Q = M.Q, r = Q.r;
+            return [
+                row('Mechanizm MR', MR_MECH[studyData.mrMech] || '—'),
+                row('Cechy specyficzne', `łagodnej ${M.m}, ciężkiej ${M.s}`, '≥4 jednego stopnia rozstrzyga'),
+                ...(r.eroa != null ? [row('EROA', `${F(r.eroa, 2)} cm²${r.eroaC != null ? ` (skorygowane ${F(r.eroaC, 2)})` : ''}`, '<0,20 / 0,20–0,29 / 0,30–0,39 / ≥0,40', Q.cls.eroa >= 3)] : []),
+                ...(r.rvol != null ? [row('RVol', `${r.rvol} ml`, '<30 / 30–44 / 45–59 / ≥60', Q.cls.rvol >= 3)] : []),
+                ...(r.rf != null ? [row('RF', `${r.rf}%`, '<30 / 30–39 / 40–49 / ≥50', Q.cls.rf >= 3)] : []),
+                ...(Q.sv?.svi != null ? [row('SVi (LVOT)', `${Q.sv.svi} ml/m²`, `>${MR.lowSvi} ml/m²`, Q.lowFlow)] : []),
+                row('Stopień proponowany', M.prop ? MR_GRADE[M.prop] : 'nieustalony', '', false)
+            ];
+        }
+        function mrNote(c) {
+            const M = mrEval(c);
+            if (!M) return '';
+            return `MR – algorytm ASE 2017 ryc. 18 [48]: ${M.basis} Stopnie I–IV z EROA / RVol / RF; dopisek „wg ASE” tylko przy umiarkowanej i z kwantyfikacji. ` +
+                (M.sec ? 'Wtórna MR: ciężka także przy EROA ≥0,30 cm² z ujściem eliptycznym i RVol ≥45 ml przy niskim przepływie (ESC 2025 [50], EACVI 2022 [49]); niski przepływ – SVi ≤35 ml/m² (konwencja: definicja ESC dla AS). ' : '') +
+                (M.override ? `Stopień wybrany przez operatora (${MR_GRADE[M.grade]}) różni się od proponowanego (${MR_GRADE[M.prop]}).` : '');
+        }
+        // Opis zastawki mitralnej – część o MR
+        function mrDescText(c) {
+            const d = studyData;
+            if (!d.mrPres) return '';
+            if (d.mrPres !== 'present') return `niedomykalność ${d.mrPres === 'none' ? '(-)' : '(ślad)'}`;
+            const M = mrEval(c), Q = M.Q, r = Q.r;
+            const manual = side => MR_CRIT[side].filter(x => { const st = M.S[`${side}.${x.k}`]; return st?.on && !st.auto; }).map(x => low(txt(x.t, d)));
+            const bi = d.mrVc4 != null && d.mrVc2 != null ? R((d.mrVc4 + d.mrVc2) / 2, 0) : null;
+            return [
+                `niedomykalność ${mrGradeText(M) || '(stopień nieustalony)'}`,
+                d.mrMech && MR_MECH[d.mrMech],
+                d.mrNonHolo && `nie trwa całego skurczu${r.frac != null ? ` (${r.frac}% skurczu)` : ''}`,
+                ...manual('sev'), ...manual('mild'),
+                d.mrVcPlax != null && `VC ${d.mrVcPlax} mm (PLAX)`,
+                bi != null && `VC dwupłaszczyznowa ${bi} mm`,
+                d.mrPisaR != null && `PISA r ${d.mrPisaR} mm${d.mrAlias != null ? ` (aliasing ${d.mrAlias} cm/s)` : ''}`,
+                d.mrVmax != null && `Vmax MR ${d.mrVmax} m/s`, d.mrVti != null && `VTI MR ${d.mrVti} cm`,
+                r.eroa != null && `EROA ${F(r.eroa, 2)} cm²${r.eroaC != null ? ` (skorygowane o czas trwania ${F(r.eroaC, 2)} cm²)` : ''}`,
+                r.rvol != null && `RVol ${r.rvol} ml`, r.rf != null && `RF ${r.rf}%`,
+                d.mrEllip && 'ujście eliptyczne'
+            ].filter(Boolean).join(', ');
+        }
+        function toggleMrCrit(key) {
+            studyData.mrCrit = { ...studyData.mrCrit, [key]: !studyData.mrCrit?.[key] };
+            refreshChecks();
+        }
+        function pickMrGrade(g) {
+            studyData.mrGrade = studyData.mrGrade === g ? null : g;      // ponowne kliknięcie – powrót do propozycji
+            $('mr-grade').classList.remove('missing');
+            refreshChecks();
+        }
+        // Widok kafelka MV: widoczność bloków, kafelki cech, okienko kwantyfikacji, propozycja stopnia
+        function syncMr(c) {
+            const d = studyData, pres = d.mrPres === 'present';
+            $('mr-block').hidden = !pres;
+            const prol = !!MR_PROL[d.mvProlapse];
+            $('mv-prolapse-mm-group').hidden = !prol;
+            if (!prol && $('mv-prolapse-mm').value !== '') { $('mv-prolapse-mm').value = ''; d.mvProlapseMm = null; }
+            $('mr-nonholo-group').hidden = !d.mrNonHolo;
+            if (!d.mrNonHolo) ['mr-t-mr', 'mr-t-sys'].forEach(id => { if ($(id).value !== '') { $(id).value = ''; d[camel(id)] = null; } });
+            const need = lvotNeeded();
+            [['lvot', 'lvot-d'], ['lvot-vti', 'lvot-vti']].forEach(([k, id]) => {
+                if (need) setPill(k, true);
+                $(k + '-del').hidden = need;
+                $(id + '-req').textContent = need ? '(wymagane – niski przepływ we wtórnej MR)' : '';
+            });
+            if (!pres) return;
+            const M = mrEval(c), Q = M.Q, r = Q.r;
+            ['mild', 'sev'].forEach(side => {
+                $(`mr-col-${side}`).innerHTML = `<div class="mr-col-h ${side}">${side === 'mild' ? 'Łagodna' : 'Ciężka'} · ${side === 'mild' ? M.m : M.s}</div>` +
+                    MR_CRIT[side].filter(x => !x.prim || d.mrMech === 'prim').map(x => {
+                        const key = `${side}.${x.k}`, st = M.S[key], sub = st.auto ? st.note : txt(x.s, d);
+                        return `<button type="button" class="crit ${side}${st.on ? ' on' : ''}${st.auto ? ' auto' : ''}${st.na ? ' na' : ''}"` +
+                            `${st.auto ? ' disabled title="Z pomiaru"' : ` onclick="toggleMrCrit('${key}')"`}>${txt(x.t, d)}${sub ? `<small>${sub}</small>` : ''}</button>`;
+                    }).join('');
+            });
+            // Kryteria kluczowe wtórnej MR przedsionkowej (ESC 2025 ryc. 12) – przy wtórnej MR
+            const atr = M.sec && (() => {
+                const T = MR.atr, lvi = c.r.edvi;
+                const lvOk = c.sex == null ? null : lvi != null ? lvi < T.edvi[c.sex] : d.lvedd != null ? d.lvedd < T.lvedd[c.sex] : null;
+                const items = [[`LVEF ≥${T.lvef}%`, d.lvef == null ? null : d.lvef >= T.lvef], ['bez zaburzeń odcinkowych', d.wma == null ? null : !d.wma],
+                    ['LV nieposzerzona', lvOk], [`pierścień AP >${T.annulus} mm`, d.mvAnnulus == null ? null : d.mvAnnulus > T.annulus],
+                    [`LAVi >${T.lavi} ml/m²`, c.r.lavi == null ? null : c.r.lavi > T.lavi]];
+                const all = items.every(([, v]) => v === true), fail = items.filter(([, v]) => v === false).map(([t]) => t);
+                return `Kryteria kluczowe MR przedsionkowej (ESC 2025): ${items.map(([t, v]) => `${t} ${v === true ? '✓' : v === false ? '✗' : '?'}`).join(' · ')}` +
+                    (d.mrMech === 'vent' && all ? ' <span class="w">→ spełnione – rozważ MR przedsionkową.</span>' : d.mrMech === 'atr' && fail.length ? ` <span class="w">→ niespełnione: ${fail.join(', ')}.</span>` : '');
+            })();
+            $('mr-atr-note').hidden = !atr;
+            if (atr) $('mr-atr-note').innerHTML = atr;
+            const vals = [r.eroa != null && `EROA ${F(r.eroa, 2)} cm²${r.eroaC == null ? ` (${ROMAN[Q.cls.eroa]})` : ''}`,
+                r.eroaC != null && `EROA skorygowane ${F(r.eroaC, 2)} cm² (${r.frac}% skurczu; ${ROMAN[Q.cls.eroa]})`,
+                r.rvol != null && `RVol ${r.rvol} ml (${ROMAN[Q.cls.rvol]})`, r.rf != null && `RF ${r.rf}% (${ROMAN[Q.cls.rf]})`,
+                Q.sv && `SV LVOT ${Q.sv.sv} ml${Q.sv.svi != null ? `, SVi ${Q.sv.svi} ml/m²` : ''}`].filter(Boolean).join(' · ');
+            const res = [r.rvol != null && r.rf == null && (Q.arSig ? 'RF nie liczona – istotna AR.' : 'RF: dodaj LVOT (PLAX) i VTI LVOT (A5C).'),
+                Q.lowFlow && `Niski przepływ (SVi ≤${MR.lowSvi} ml/m²).`, Q.incons && 'Parametry ilościowe różnią się o ≥2 stopnie – sprawdź pomiary.'].filter(Boolean);
+            const box = $('calc-mr');
+            box.hidden = !vals;
+            box.className = 'calc-box' + (Q.hi >= 3 ? ' warn' : ' ok');
+            if (vals) box.innerHTML = fmt(`<span class="calc-val">${vals}</span>${res.map(x => `<span class="calc-res">${x}</span>`).join('')}`);
+            document.querySelectorAll('#mr-grade .choice-btn').forEach(b => {
+                const g = b.dataset.g;
+                b.classList.toggle('selected', d.mrGrade === g);
+                b.classList.toggle('proposed', M.prop === g);
+                b.querySelector('small').textContent = M.prop === g ? 'proponowany' : '';
+            });
+            $('mr-grade-note').innerHTML = fmt(M.basis + (M.override ? ` <span class="w">⚠️ Wybrano ${MR_GRADE[d.mrGrade]} – inaczej niż proponowany stopień.</span>` : '') +
+                (need && !Q.sv ? ' <span class="w">Wtórna MR z RVol 45–59 ml – o ciężkiej rozstrzyga niski przepływ: zmierz LVOT (PLAX) i VTI LVOT (A5C).</span>' : '') +
+                (!d.mrGrade && M.prop ? ' Proponowany stopień trafi do opisu – kliknij inny, by go zmienić.' : ''));
+        }
+
         // ================= Funkcja rozkurczowa LV =================
         // Decyzje Marka z 11.12.2026 (claude/dd-normy.md): struktura algorytmu i wnioski wg BSE 2024 [36] – najpierw ciśnienie napełniania
         // z trzech kryteriów, potem relaksacja; progi e' wg ASE 2025 tab. 6 [35] (oparte na rokowaniu); LARS <18% [34, 36]; AF – algorytm BSE.
@@ -2899,9 +3424,9 @@
         const ageRow = (tab, age) => age == null ? null : tab.find(r => age <= r.max);
         const isAF = d => ['af', 'af-lbbb'].includes(d.rhythm);
         const afNow = () => ['af', 'af-lbbb'].includes($('rhythm').value);
-        const mrSevere = d => ['3/4', '4/4'].includes(d.mr);      // do modułu MR: 3/4–4/4 traktujemy jak ciężką
+        const mrSevere = d => d.mr === 'severe' || (d.mr === 'moderate' && d.mrAseHi >= 3);   // istotna MR w algorytmie rozkurczowym: ciężka lub III stopień wg ASE (EROA ≥0,30, RVol ≥45)
         const arSevere = d => ['3/4', '4/4'].includes(d.ar);      // do modułu AR: 3/4–4/4 = istotna (decyzja Marka, jak MR)
-        const sigLeftValve = d => ['2/4', '3/4', '4/4'].includes(d.mr) || ['2/4', '3/4', '4/4'].includes(d.ar) || d.avVmax >= 3;   // wada lewostronna ≥ umiarkowanej
+        const sigLeftValve = d => ['moderate', 'severe'].includes(d.mr) || ['2/4', '3/4', '4/4'].includes(d.ar) || d.avVmax >= 3;   // wada lewostronna ≥ umiarkowanej
         const eEHigh = c => c.eE != null && c.r.eE > DD.eE[c.eEKind];
 
         // Kontinuum PH → funkcja rozkurczowa (decyzja Marka z 14.12.2026): samo podwyższone TRV bez zmian wtórnych po prawej stronie – raczej PH z lewego
@@ -3427,7 +3952,7 @@
                         `krok 2 – LARS <${DD.af.lars}%, BMI >${DD.af.bmi} kg/m², PV S/D <${DD.af.pvSd} (≥2 dodatnie = podwyższone, ≥2 ujemne = prawidłowe). ` +
                         `Relaksacji w AF nie ocenia się; LAVi poza algorytmem – progi wielkości LA w AF nie są ważne diagnostycznie [33]. Pomiary – średnia z cykli o długości zbliżonej do średniej HR (najlepiej HR <100/min); algorytmu nie stosuje się przy HR >${DD.af.hr}/min. ` +
                         `Wynik nierozstrzygnięty: IVRT ≤${DD.afIvrt} ms (ASE 2025 tab. 7 [35]) przemawia za podwyższonym ciśnieniem. `,
-                    mr: `Istotna niedomykalność mitralna (3/4–4/4): standardowe algorytmy nie obowiązują [35, 36]. Cechy podwyższonego ciśnienia: Ar–A >${DD.arA} ms (podwyższone LVEDP niezależnie od stopnia MR), IVRT <${DD.mrIvrt} ms, ` +
+                    mr: `Istotna niedomykalność mitralna (ciężka lub III stopień wg ASE): standardowe algorytmy nie obowiązują [35, 36]. Cechy podwyższonego ciśnienia: Ar–A >${DD.arA} ms (podwyższone LVEDP niezależnie od stopnia MR), IVRT <${DD.mrIvrt} ms, ` +
                         `IVRT/TE-e' <${F(DD.mrTe, 1)} przy prawidłowej LVEF (<${DD.mrTeSpec} – bardzo swoiste, PCWP >15 mmHg, także przy obniżonej EF; w AF – cykle o dopasowanej długości RR), ` +
                         `E/e' średnie >${DD.eE.avg} tylko przy LVEF <50%; LARS nie odzwierciedla ciśnienia w LA. Nie da się odróżnić udziału wady i mięśnia; brak cech nie wyklucza podwyższonego ciśnienia. `
                 }[D.mode];
@@ -3442,7 +3967,7 @@
                     D.restrictive && `E/A ≥${NORM.ea} przy podwyższonym ciśnieniu – restrykcyjny typ napływu (ASE: stopień 3 – znacznie podwyższone ciśnienie) [35].`,
                     D.lvedp && `Ar–A >${DD.arA} ms przy prawidłowym ciśnieniu wg kryteriów głównych – izolowane podwyższenie LVEDP; ASE zaleca je zgłaszać (ryzyko wzrostu ciśnienia przy wysiłku, tachykardii, wzroście obciążenia następczego) [35].`,
                     D.mode === 'sr' && rel?.low && D.pr === 'normal' && 'Przy duszności wysiłkowej bez innej przyczyny – rozważ echokardiografię wysiłkową z oceną funkcji rozkurczowej [35, 36].',
-                    D.mode !== 'mr' && d.mr === '2/4' && "Umiarkowana niedomykalność mitralna może zwiększać prędkość E i E/e' niezależnie od ciśnienia napełniania [35, 36].",
+                    D.mode !== 'mr' && d.mr === 'moderate' && "Umiarkowana niedomykalność mitralna może zwiększać prędkość E i E/e' niezależnie od ciśnienia napełniania [35, 36].",
                     D.fused && 'Fale E i A zlane – E/A, Ar–A i fala L pominięte.',
                     d.wma === true && "Odcinkowe zaburzenia kurczliwości: e' i E/e' mniej dokładne, gdy segment w miejscu pomiaru jest zajęty – mierz po stronie pierścienia bez zaburzeń [41].",
                     D.mode !== 'ar' && D.mode !== 'mr' && arSevere(d) && 'Istotna niedomykalność aortalna: E/A rośnie niezależnie od ciśnienia w LA (bez dopisku restrykcyjnego); podwyższone ciśnienie może wynikać z wady [36].'
@@ -3487,24 +4012,27 @@
                     : null;
                 const valves = [];
                 if (av && !bav) valves.push(`${av[0]} zastawki aortalnej`);
-                if (significant(d.mr)) valves.push(`${sev(d.mr)} niedomykalność zastawki mitralnej`);
+                if (significant(d.mr)) valves.push(mrConclText(c));
                 if (significant(d.tr)) valves.push(`${sev(d.tr)} niedomykalność zastawki trójdzielnej`);
                 list.push({
                     key: 'valves',
                     text: [
                         bav && `Dwupłatkowa zastawka aortalna ${av ? 'z ' + av[1] : 'bez cech wady'}.`,
-                        valves.length ? cap(listPL(valves)) + '.' : !bav && 'Bez istotnej wady zastawkowej.'
+                        valves.length ? cap(listPL(valves)) + '.' : !bav && 'Bez istotnej wady zastawkowej.',
+                        MR_PROL[d.mvProlapse] && !significant(d.mr) && `Wypadanie ${MR_PROL[d.mvProlapse]} zastawki mitralnej.`
                     ].filter(Boolean).join(' '),
                     rows: [
                         ...(bav ? [row('Zastawka aortalna', `dwupłatkowa${bavText() ? ' – ' + bavText() : ''}`, 'trójpłatkowa', true)] : []),
                         row('Niedomykalność AV', GRADE[d.ar], 'brak / ślad', hasAR),
                         row('AV Vmax', `${d.avVmax} m/s`, `<${NORM.asVmax.toFixed(1)} m/s`, hasAS),
                         ...(d.avGradMean ? [row('AV PGmean', `${d.avGradMean} mmHg`)] : []),
-                        row('Niedomykalność MV', GRADE[d.mr], 'brak / ślad', significant(d.mr)),
+                        row('Niedomykalność MV', mrShort() || '—', 'brak / ślad', significant(d.mr)),
+                        ...mrRows(c),
                         row('Niedomykalność TV', GRADE[d.tr], 'brak / ślad', significant(d.tr))
                     ],
-                    note: bav ? 'Typ BAV wg nomenklatury ESC 2024, ryc. 43 [14, 25] – podany w opisie zastawki aortalnej.' +
-                        (d.bavSym ? ' Symetria typu sklejonego – kąt między spoidłami płatka niesklejonego: 160–180° symetryczna, 140–159° asymetryczna, 120–139° bardzo asymetryczna; ważna przy planowaniu naprawy zastawki w AR [25].' : '') : ''
+                    note: [bav ? 'Typ BAV wg nomenklatury ESC 2024, ryc. 43 [14, 25] – podany w opisie zastawki aortalnej.' +
+                        (d.bavSym ? ' Symetria typu sklejonego – kąt między spoidłami płatka niesklejonego: 160–180° symetryczna, 140–159° asymetryczna, 120–139° bardzo asymetryczna; ważna przy planowaniu naprawy zastawki w AR [25].' : '') : '',
+                        mrNote(c)].filter(Boolean).join(' ')
                 });
             }
 
@@ -3767,11 +4295,17 @@
             lav: [10, 400], 'la-long': [20, 110], 'la-trans': [15, 100], lars: [3, 80], laps: [1, 40], 'te-e': [0, 150], lvef: [5, 90], edv: [30, 600], ivc: [3, 45], arch: [12, 80],
             hr: [30, 220], dt: [50, 500], 'ar-a': [-100, 150], 'l-wave': [5, 150], 'pv-sd': [0.1, 5], ivrt: [20, 200],
             'pr-vel': [0.3, 5], 'lvei-s-d1': [10, 90], 'lvei-s-d2': [10, 90], 'lvei-d-d1': [15, 90], 'lvei-d-d2': [15, 90], rvwt: [1, 25], 'rv-dpdt': [100, 3000], 'peri-mm': [1, 60],
-            'tv-e': [10, 150], 'tv-a': [10, 150], 'tv-dt': [40, 400], 'tv-eprime': [3, 30], 'hv-s': [0, 150], 'hv-d': [0, 150]
+            'tv-e': [10, 150], 'tv-a': [10, 150], 'tv-dt': [40, 400], 'tv-eprime': [3, 30], 'hv-s': [0, 150], 'hv-d': [0, 150],
+            'mv-annulus': [15, 70], 'mv-prolapse-mm': [0.5, 25], 'mr-vc-plax': [0.5, 20], 'mr-vc-4': [0.5, 20], 'mr-vc-2': [0.5, 20], 'mr-pisa-r': [1, 25], 'mr-alias': [10, 80],
+            'mr-vmax': [2, 8], 'mr-vti': [30, 350], 'mr-t-mr': [20, 600], 'mr-t-sys': [150, 700], 'lvot-d': [12, 35], 'lvot-vti': [5, 50]
         };
         // Pole poza normą – te same kryteria (JUDGE) co we wnioskach; zwraca tekst dymku albo null
         const sexLabel = c => c.sex === 'M' ? 'mężczyźni' : 'kobiety';
         const FIELD_CHECKS = {
+            'mv-annulus': (c, d) => d.mvAnnulus > MR.atr.annulus ? `Pierścień poszerzony (>${MR.atr.annulus} mm; EACVI 2022, ESC 2025) – jedno z kryteriów wtórnej MR przedsionkowej.` : null,
+            'mv-prolapse-mm': (c, d) => d.mvProlapseMm < 2 ? 'Prolaps = przemieszczenie ≥2 mm ponad płaszczyznę pierścienia (PLAX / APLAX).' : null,
+            'mr-alias': (c, d) => d.mrAlias < MR.alias[0] || d.mrAlias > MR.alias[1] ? `Progi promienia PISA (≤${MR.r[0]} / ≥${MR.r[1]} mm) dotyczą Nyquist 30–40 cm/s – cechy specyficzne PISA nie zaliczają się automatycznie; EROA liczona.` : null,
+            'mr-t-mr': (c, d) => d.mrTSys != null && d.mrTMr >= d.mrTSys ? 'Czas MR ≥ czas skurczu – MR holosystoliczna? Odznacz „nie trwa całego skurczu”.' : null,
             ao: c => aoCheck(c, 'aa'),
             sov: c => aoCheck(c, 'sov'),
             arch: (c, d) => c.sex && JUDGE.over(d.arch, NORM.arch[c.sex]) ? `Norma ≤${NORM.arch[c.sex]} mm (${sexLabel(c)}, część środkowa łuku). Wymiar łuku w TTE jest orientacyjny.` : null,
@@ -3999,6 +4533,7 @@
                 });
             }
             renderCalcBoxes(c);
+            syncMr(c);
         }
 
         // Okienka parametrów wyliczanych: LVMI/RWT (PLAX, pod PWd) i E/e' (pod e' lateralnym) – zielone w normie, żółte poza normą
@@ -4083,7 +4618,8 @@
                     ['Osierdzie', [d.periMm != null && `płyn ${d.periMm} mm (koniec rozkurczu)${d.periLoc === 'circ' ? ', okrężnie' : d.periLoc === 'loc' ? ', miejscowo' : ''}`]]
                 ].map(([t, parts]) => { const x = join(parts, ', '); return x && `${t}: ${x}`; })], SETTINGS.clininet ? '\n----\n' : '\n'),   // Clininet: wydruk gubi entery – linia „----” między wierszami
                 mv: join([
-                    join([d.mvMorphology && MORPH[d.mvMorphology], d.mr && `niedomykalność ${regurg(d.mr)}`,
+                    join([d.mvMorphology && MORPH[d.mvMorphology], val('pierścień', 'mvAnnulus', 'mm'),
+                        MR_PROL[d.mvProlapse] && `wypadanie ${MR_PROL[d.mvProlapse]}${d.mvProlapseMm != null ? ` (${d.mvProlapseMm} mm)` : ''}`, mrDescText(c),
                         val('E', 'eWave', 'cm/s'), val('A', 'aWave', 'cm/s'), c.ea && !d.eaFusion && `E/A ${F(c.ea, PREC.ea)}`, d.eaFusion && 'fale E i A zlane',
                         val('DT', 'dt', 'ms'), val('fala L', 'lWave', 'cm/s')], ', '),
                     join([val("e'med", 'ePrimeMed', 'cm/s'), val("e'lat", 'ePrimeLat', 'cm/s'), c.eE != null && `E/e'${{ avg: 'mean', sep: 'med', lat: 'lat' }[c.eEKind]} ${F(c.eE, PREC.eE)}`,
@@ -4094,11 +4630,14 @@
                     d.avType === 'bicuspid' ? 'Dwupłatkowa' + (bavText() ? ` (${bavText()})` : '') : 'Trójpłatkowa',
                     d.avMorphology && low(MORPH[d.avMorphology]),
                     d.ar && `niedomykalność ${regurg(d.ar)}`,
+                    val('LVOT', 'lvotD', 'mm'), val('VTI LVOT', 'lvotVti', 'cm'),
+                    lvotSv(c) && `SV ${lvotSv(c).sv} ml${lvotSv(c).svi != null ? ` (SVi ${lvotSv(c).svi} ml/m²)` : ''}`,
                     d.avVmax != null && `Vmax ${d.avVmax} m/s${d.avVmaxWin !== 'av-vmax' ? ` (okno ${MULTI.avVmax[d.avVmaxWin]})` : ''}`, val('PGmax', 'avGradMax', 'mmHg'), val('PGmean', 'avGradMean', 'mmHg')
                 ], ', '),
                 tv: join([
                     d.tvMorphology && MORPH[d.tvMorphology], d.tr && `niedomykalność ${regurg(d.tr)}`,
-                    d.trv && `TRV ${d.trv} m/s, TRPG ${c.trpg} mmHg`,   // RVSP – tylko we wniosku o PH (decyzja Marka) val('TAPSE', 'tapse', 'mm'), d.sPrime != null && `S' ${F(d.sPrime, 1)} cm/s`,
+                    d.trv && `TRV ${d.trv} m/s, TRPG ${c.trpg} mmHg`,   // RVSP – tylko we wniosku o PH (decyzja Marka)
+                    val('TAPSE', 'tapse', 'mm'), d.sPrime != null && `S' ${F(d.sPrime, 1)} cm/s`,
                     PHd?.tp != null && `TAPSE/RVSP ${F(PHd.tp, 2)} mm/mmHg`, val('RV dP/dt', 'rvDpdt', 'mmHg/s')
                 ], ', '),
                 pa: join([
